@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { toggleRole } from "@/app/actions/toggleRole";
-import MainButton from "@/app/components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 
 export default function ExitAdminButton() {
   const router = useRouter();
@@ -14,11 +14,11 @@ export default function ExitAdminButton() {
   };
 
   return (
-    <MainButton variant="danger" onClick={handleExit}>
+    <Button variant="danger" onClick={handleExit}>
       <span className="flex items-center gap-2">
         <LogOut size={16} />
         Exit Admin
       </span>
-    </MainButton>
+    </Button>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
-import { FaBuilding, FaFileAlt, FaTag } from "react-icons/fa";
+import { FaBuilding, FaFileAlt } from "react-icons/fa";
+import { Tag } from "lucide-react";
+import { Controller } from "react-hook-form";
+import { Dropdown } from "@/app/components/ui/Menu";
 import { categories } from "../../data";
 import { useAuthForms } from "@/auth/hooks/useAuthForms";
 import UploadFeature from "@/auth/components/UploadFeature";
@@ -83,33 +86,23 @@ export default function RegisterProviderClient() {
               Service Category <span className="text-red-400">*</span>
             </label>
             <div className="relative">
-              <FaTag className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none z-10" />
-              <select
-                {...handleCompleteSignUpAsProvider.register("serviceCategory")}
-                defaultValue={categories[0]?.name}
-                className="w-full pl-11 pr-10 py-3 bg-slate-900/50 border border-slate-600 rounded-lg text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all appearance-none cursor-pointer"
-              >
-                {categories.map((category) => (
-                  <option key={category.id} className="bg-slate-800">
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                <svg
-                  className="w-5 h-5 text-slate-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M19 9l-7 7-7-7"
+              <Controller
+                name="serviceCategory"
+                control={handleCompleteSignUpAsProvider.control}
+                render={({ field }) => (
+                  <Dropdown
+                    value={field.value || null}
+                    onChange={field.onChange}
+                    options={categories.map((c) => ({ value: c.name, label: c.name }))}
+                    placeholder="Select a category"
+                    invalid={!!handleCompleteSignUpAsProvider.formState.errors.serviceCategory}
+                    fullWidth
+                    size="md"
+                    icon={Tag}
+                    searchable
                   />
-                </svg>
-              </div>
+                )}
+              />
             </div>
             {handleCompleteSignUpAsProvider.formState.errors
               .serviceCategory && (
