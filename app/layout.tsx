@@ -1,17 +1,32 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Poppins } from "next/font/google";
+import { Rubik } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 
-const poppins = Poppins({
+const rubik = Rubik({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
+  weight: ["400", "500", "600"],
+  variable: "--font-rubik",
 });
 
+const DESCRIPTION =
+  "Describe your problem, get matched with the right kind of provider, and book a time that is really free.";
+
 export const metadata: Metadata = {
-  title: "Appointment App",
-  description: "Manage your appointments efficiently",
+  metadataBase: new URL("https://appointment-app-sooty.vercel.app"),
+  title: "AppointMe",
+  description: DESCRIPTION,
+  openGraph: {
+    title: "AppointMe",
+    description: DESCRIPTION,
+    siteName: "AppointMe",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AppointMe",
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
@@ -21,7 +36,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${poppins.variable} antialiased`}>
+      <body className={`${rubik.variable} antialiased`}>
         <ThemeProvider attribute="class" enableSystem defaultTheme="system">
           {children}
         </ThemeProvider>

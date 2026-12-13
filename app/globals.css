@@ -5,53 +5,141 @@
 
 
 body {
-  font-family: "Poppins", sans-serif;
+  font-family: var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  /* Surfaces */
-  --background: #f8fafc;        /* slate-50: warm off-white, avoids clinical stark white */
-  --second-background: #f1f5f9; /* slate-100: subtle surface separation */
-  --card: #ffffff;              /* cards pop slightly above background */
+  /* Surfaces: canvas -> panels -> raised (menus, modals); inputs are sunken */
+  --background: #f3f5f8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f0f3f6;
+  --surface-hover: #eef2f6;
+  --card: var(--surface);
+  --second-background: var(--surface-sunken); /* old name */
 
-  /* Text */
-  --foreground: #0f172a;        /* slate-900: rich, readable */
-  --muted-foreground: #64748b;  /* slate-500: secondary text */
+  /* Text: full, muted, subtle */
+  --foreground: #0f172a;
+  --muted-foreground: #5b6b7f;
+  --subtle: #94a3b8;
 
-  /* Brand */
-  --primary: #0891b2;           /* cyan-600: more saturated and professional */
+  /* Borders */
+  --border: #d6dde5;
+  --border-muted: #e7ecf1;
+
+  /* Accent */
+  --primary: #0891b2;
+  --primary-hover: #0e7490;
+  --primary-lip: #155e75;
+  --primary-muted: #e3f6fa;
   --primary-foreground: #ffffff;
-  --primary-hover: #0e7490;     /* cyan-700: clear darker hover */
-  --secondary: #06b6d4;         /* cyan-500 */
-  --secondary-foreground: #164e63; /* cyan-900 */
-
-  /* UI */
-  --muted: #e2e8f0;             /* slate-200 */
-  --border: #cbd5e1;            /* slate-300 */
   --ring: #0891b2;
+  --secondary: #06b6d4;         /* old name, kept at its old value (landing CTA hover) */
+  --secondary-foreground: #04222a;
+
+  /* Neutral raised button */
+  --button-face: #ffffff;
+  --button-lip: #c3ccd6;
+
+  /* Hard shadow colour */
+  --shadow-hard: rgb(15 23 42 / 0.1);
+
+  /* Status */
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --danger-lip: #991b1b;
+  --info: #0284c7;
+  --destructive: var(--danger);
+
+  --muted: var(--surface-hover);
+  --radius: 0.5rem;
+
+  /* Motion: a tiny dip before moving */
+  --ease-spring: cubic-bezier(0.8, -0.4, 0.5, 1);
+
+  /* FullCalendar theming */
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--surface);
+  --fc-neutral-bg-color: var(--surface-sunken);
+  --fc-neutral-text-color: var(--muted-foreground);
+  --fc-today-bg-color: var(--primary-muted);
+  --fc-highlight-color: var(--primary-muted);
+  --fc-non-business-color: var(--surface-sunken);
+  --fc-now-indicator-color: var(--danger);
+  --fc-event-bg-color: var(--primary);
+  --fc-event-border-color: var(--primary);
+  --fc-event-text-color: var(--primary-foreground);
+  --fc-event-selected-overlay-color: rgb(15 23 42 / 0.2);
+  --fc-more-link-bg-color: var(--surface-hover);
+  --fc-more-link-text-color: var(--foreground);
+  --fc-list-event-hover-bg-color: var(--surface-hover);
+  --fc-button-text-color: var(--foreground);
+  --fc-button-bg-color: var(--button-face);
+  --fc-button-border-color: var(--border);
+  --fc-button-hover-bg-color: var(--surface-hover);
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: var(--primary);
 }
 
 .dark {
-  /* Surfaces */
-  --background: #09090b;        /* zinc-950: industry-standard "black" (shadcn, Vercel) */
-  --second-background: #1e293b; /* slate-800: kept as-is */
-  --card: #111113;              /* just above black so cards have subtle separation */
+  --background: #0d1015;
+  --surface: #151920;
+  --surface-raised: #1b2029;
+  --surface-sunken: #0a0d11;
+  --surface-hover: #1e242e;
 
-  /* Text */
-  --foreground: #f1f5f9;        /* slate-100: soft, not harsh pure white */
-  --muted-foreground: #94a3b8;  /* slate-400: visible secondary text */
+  --foreground: #e6ebf1;
+  --muted-foreground: #95a1b2;
+  --subtle: #5c6878;
 
-  /* Brand */
-  --primary: #22d3ee;           /* cyan-400: brighter for dark mode contrast */
-  --primary-foreground: #0c4a6e;
-  --primary-hover: #06b6d4;     /* cyan-500: darker hover on dark bg */
-  --secondary: #06b6d4;         /* cyan-500 */
-  --secondary-foreground: #cffafe; /* cyan-50 */
+  --border: #2a313c;
+  --border-muted: #20262f;
 
-  /* UI */
-  --muted: #334155;             /* slate-700 */
-  --border: #475569;            /* slate-600 */
+  --primary: #22d3ee;
+  --primary-hover: #67e8f9;
+  --primary-lip: #0e7490;
+  --primary-muted: rgb(34 211 238 / 0.12);
+  --primary-foreground: #04222a;
   --ring: #22d3ee;
+  --secondary: #06b6d4;
+  --secondary-foreground: #04222a;
+
+  --button-face: #1e242e;
+  --button-lip: #07090c;
+
+  --shadow-hard: rgb(0 0 0 / 0.55);
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --danger-lip: #7f1d1d;
+  --info: #38bdf8;
+
+  --fc-event-selected-overlay-color: rgb(0 0 0 / 0.4);
+}
+
+/* No spinner arrows on number inputs */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @theme inline {
@@ -71,6 +159,24 @@ body {
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --radius: var(--radius);
+  --font-sans: var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
+
+  /* New design tokens */
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-hover: var(--surface-hover);
+  --color-subtle: var(--subtle);
+  --color-border-muted: var(--border-muted);
+  --color-primary-lip: var(--primary-lip);
+  --color-primary-muted: var(--primary-muted);
+  --color-button-face: var(--button-face);
+  --color-button-lip: var(--button-lip);
+  --color-shadow-hard: var(--shadow-hard);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-danger: var(--danger);
+  --color-danger-lip: var(--danger-lip);
 }
 
 @layer utilities {
