@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { singleProvider } from "../../actions/actions";
-import MainButton from "@/app/components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 import { startConversation } from "@/app/messages/actions/actions";
 import { openMessagesPanel } from "@/app/messages/events";
 
@@ -51,14 +51,14 @@ export default function ServiceSection({
       </p>
       {canMessage && (
         <>
-          <MainButton
-            variant="secondary"
+          <Button
+            variant="default"
             className="w-full sm:w-auto"
             onClick={handleMessage}
             disabled={isPending}
           >
             {isPending ? "Opening chat…" : "Message Provider"}
-          </MainButton>
+          </Button>
           {error && (
             <p role="alert" className="mt-3 text-sm text-red-500">
               {error}

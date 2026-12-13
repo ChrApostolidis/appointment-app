@@ -1,6 +1,7 @@
 "use client";
-import MainButton from "@/app/components/MainButton";
-import Modal from "@/app/profile/components/Modal";
+import { Button } from "@/app/components/ui/ui";
+import { Modal } from "@/app/components/ui/Modal";
+import { Dropdown } from "@/app/components/ui/Menu";
 import ContainerCalendar from "./ContainerCalendar";
 import { Briefcase, Calendar, Clock2 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -106,14 +107,14 @@ export default function ConfirmBookingSection({
   return (
     <>
       <div className="flex justify-end mt-8 pt-6 border-t border-slate-700/50">
-        <MainButton
+        <Button
           onClick={handleOpenModal}
           variant="primary"
-          className="w-full md:w-auto md:px-8"
+          className="w-full md:w-auto"
         >
           Book Appointment
-        </MainButton>
-        <Modal isOpen={isModalOpen} onClose={handleCloseModal} size="lg">
+        </Button>
+        <Modal open={isModalOpen} onClose={handleCloseModal} size="xl" aria-label="Book appointment">
           <form onSubmit={handleBooking}>
             <div className="flex flex-col gap-5">
               <h3 className="text-xl lg:text-2xl text-foreground">
@@ -142,22 +143,24 @@ export default function ConfirmBookingSection({
                       <Briefcase size={18} className="text-foreground" />
                       <p className="text-sm text-foreground">Select Service</p>
                     </div>
-                    <select
+                    <Dropdown
                       value={selectedService?.id ?? ""}
-                      onChange={(e) => {
-                        const found =
-                          services.find((s) => s.id === e.target.value) ?? null;
+                      onChange={(v) => {
+                        const found = services.find((s) => s.id === v) ?? null;
                         setSelectedService(found);
                       }}
-                      className="w-full bg-background border border-border rounded-lg px-3 py-2 text-foreground"
-                    >
-                      <option value="">Basic Appointment</option>
-                      {services.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} — ${s.price}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        { value: "", label: "Basic Appointment" },
+                        ...services.map((s) => ({
+                          value: s.id,
+                          label: s.name,
+                          description: `$${s.price}`,
+                        })),
+                      ]}
+                      fullWidth
+                      size="md"
+                      aria-label="Service"
+                    />
                   </div>
 
                   <div className="flex flex-col gap-3">
@@ -177,9 +180,9 @@ export default function ConfirmBookingSection({
               </div>
             </div>
             <div className="flex justify-center items-center mt-3 border-t border-primary pt-4">
-              <MainButton type="submit" disabled={isDisabled}>
+              <Button type="submit" variant="primary" disabled={isDisabled}>
                 Confirm Appointment
-              </MainButton>
+              </Button>
             </div>
           </form>
         </Modal>

@@ -1,7 +1,8 @@
 "use client";
 
 import { categories } from "../registerForms/data";
-import MainButton from "./MainButton";
+import { Button } from "./ui/ui";
+import { Dropdown } from "./ui/Menu";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { userType } from "../registerForms/components/LockedRegisterForm";
@@ -87,23 +88,21 @@ export default function BookAppointmentSearchBar({
         >
           {/* Service category */}
           <div className="flex-1 min-w-0 flex flex-col gap-1">
-            <select
+            <Dropdown
               value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
+              onChange={(v) => {
+                setCategory(v);
                 setCategoryError("");
               }}
-              className={`w-full text-foreground bg-background border text-lg rounded-lg focus:ring-primary focus:border-primary p-2 ${
-                categoryError ? "border-red-500" : "border-gray-300"
-              }`}
-            >
-              <option value="">Choose a Service</option>
-              {categories.map((cat) => (
-                <option value={cat.name} key={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "Choose a Service" },
+                ...categories.map((cat) => ({ value: cat.name, label: cat.name })),
+              ]}
+              invalid={!!categoryError}
+              fullWidth
+              size="md"
+              aria-label="Service category"
+            />
             {categoryError && (
               <p className="text-red-500 text-xs">{categoryError}</p>
             )}
@@ -122,35 +121,38 @@ export default function BookAppointmentSearchBar({
 
           {/* Professional */}
           <div className="flex-1 min-w-0">
-            <select
+            <Dropdown
               value={selectedProviderId}
-              onChange={(e) => setSelectedProviderId(e.target.value)}
+              onChange={setSelectedProviderId}
               disabled={!category}
-              className="w-full text-foreground bg-background border border-gray-300 text-lg rounded-lg focus:ring-primary focus:border-primary p-2 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <option value="">
-                {!category
-                  ? "Select a service first"
-                  : providerOptions.length === 0
-                    ? "No providers for this category"
-                    : "Any Professional"}
-              </option>
-              {providerOptions.map((p) => (
-                <option value={p.userId} key={p.userId}>
-                  {p.businessName}
-                </option>
-              ))}
-            </select>
+              options={[
+                {
+                  value: "",
+                  label: !category
+                    ? "Select a service first"
+                    : providerOptions.length === 0
+                      ? "No providers for this category"
+                      : "Any Professional",
+                },
+                ...providerOptions.map((p) => ({
+                  value: p.userId,
+                  label: p.businessName,
+                })),
+              ]}
+              fullWidth
+              size="md"
+              aria-label="Professional"
+            />
           </div>
 
           <div className="w-full lg:w-auto">
-            <MainButton
+            <Button
               type="submit"
               variant="primary"
               className="w-full lg:w-auto"
             >
               See Availability
-            </MainButton>
+            </Button>
           </div>
         </form>
       </div>

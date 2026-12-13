@@ -1,4 +1,4 @@
-import MainButton from "@/app/components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 import { providers } from "../actions/actions";
 import Link from "next/link";
 import ImageRender from "./ImageRender";
@@ -60,12 +60,9 @@ export default async function ProfileCard({
                   </div>
 
                   <div className="mt-auto flex justify-end">
-                    <MainButton
-                      variant="secondary"
-                      className="w-full md:w-auto"
-                    >
+                    <Button variant="default" className="w-full md:w-auto">
                       Book Appointment
-                    </MainButton>
+                    </Button>
                   </div>
                 </div>
               </div>

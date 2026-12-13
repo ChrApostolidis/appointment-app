@@ -6,7 +6,7 @@ import ProfileCard from "./components/ProfileCard";
 import { getFilteredProviders, providers } from "./actions/actions";
 import { Suspense } from "react";
 import Loading from "./components/Loading";
-import { PaginationWithLinks } from "@/components/ui/pagination-with-links";
+import { Pagination } from "@/app/components/ui/Pagination";
 
 export default async function BookPage({
   searchParams,
@@ -60,7 +60,8 @@ export default async function BookPage({
       </div>
       {filteredProviders.length > 0 && (
         <div className="my-10 flex items-center justify-center">
-          <PaginationWithLinks
+          <Pagination
+            className="w-full"
             page={Number(page)}
             pageSize={Number(per_page)}
             totalCount={totalCount}

@@ -1,4 +1,5 @@
-import Modal from "@/app/profile/components/Modal";
+import { Modal } from "@/app/components/ui/Modal";
+import { Button } from "@/app/components/ui/ui";
 import { Briefcase, CalendarDays, CheckCircle, Clock } from "lucide-react";
 import { singleProvider } from "../../actions/actions";
 import { AppointmentSlot } from "./ConfirmBookingSection";
@@ -25,10 +26,10 @@ export default function SuccessModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
+    <Modal open={isOpen} onClose={onClose} aria-label="Booking confirmed" size="sm">
       <div className="flex flex-col items-center gap-4 text-center py-2 px-4">
         <div className="rounded-full bg-primary/10 p-4">
-          <CheckCircle className="text-green-500" size={64} />
+          <CheckCircle className="text-success" size={64} />
         </div>
         <div className="space-y-2">
           <p className="text-sm uppercase tracking-widest text-primary/70">
@@ -88,7 +89,7 @@ export default function SuccessModal({
                   </p>
                   <p className="font-medium text-foreground">
                     {selectedTime
-                      ? `${formatTime(selectedTime.startAt)} - ${formatTime(selectedTime.endAt)}`
+                      ? `${formatTime(selectedTime.startAt)}–${formatTime(selectedTime.endAt)}`
                       : ""}
                   </p>
                 </div>
@@ -96,13 +97,9 @@ export default function SuccessModal({
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="cursor-pointer w-full rounded-lg bg-primary py-2.5 font-semibold text-background transition hover:bg-primary/90"
-        >
+        <Button variant="primary" className="w-full" onClick={onClose}>
           Continue
-        </button>
+        </Button>
       </div>
     </Modal>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import MainButton from "./MainButton";
+import { Button } from "./ui/ui";
 
 type Match = { category: string; reason: string };
 
@@ -160,14 +160,14 @@ export default function SpecialistFinderBanner() {
           </div>
 
           <div className="w-full lg:w-auto">
-            <MainButton
+            <Button
               type="submit"
               variant="primary"
               className="w-full lg:w-auto"
               disabled={state.kind === "loading"}
             >
               {state.kind === "loading" ? "Matching…" : "Find Specialist"}
-            </MainButton>
+            </Button>
           </div>
         </form>
 
