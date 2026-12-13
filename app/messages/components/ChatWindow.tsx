@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import { format, isSameDay, isToday, isYesterday } from "date-fns";
-import { AlertCircle, ArrowLeft, RotateCw, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Clock, RotateCw } from "lucide-react";
 import {
   getMessages,
   markConversationRead,
@@ -19,7 +19,8 @@ import {
 import { notifyUnreadMessagesChanged } from "@/app/messages/events";
 import Avatar from "./Avatar";
 import MessageComposer from "./MessageComposer";
-import { FOCUS_RING } from "./ConversationList";
+import { Button } from "@/app/components/ui/ui";
+import { Alert } from "@/app/components/ui/extra";
 
 const POLL_INTERVAL_MS = 3000;
 const NEAR_BOTTOM_PX = 120;
@@ -57,14 +58,12 @@ export default function ChatWindow({
   conversation,
   userId,
   onBack,
-  onClose,
   onRead,
   onSent,
 }: {
   conversation: ConversationSummary;
   userId: string;
   onBack: () => void;
-  onClose?: () => void;
   onRead: (conversationId: string) => void;
   onSent: (conversationId: string, message: ChatMessage) => void;
 }) {
@@ -263,62 +262,45 @@ export default function ChatWindow({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-background">
+    <div className="flex h-full min-h-0 flex-col bg-background">
       {/* Header */}
-      <div className="flex items-center gap-3 px-3 lg:px-4 py-3 border-b border-border bg-card shrink-0">
-        <button
-          type="button"
-          onClick={onBack}
+      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface-raised px-3 py-2.5">
+        <Button
+          variant="transparent"
+          size="sm"
+          iconOnly
+          icon={ArrowLeft}
           aria-label="Back to conversations"
-          className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-foreground hover:bg-second-background cursor-pointer transition-colors ${FOCUS_RING}`}
-        >
-          <ArrowLeft size={20} />
-        </button>
+          onClick={onBack}
+        />
         <Avatar
           name={conversation.otherPartyName}
           logoUrl={conversation.otherPartyLogoUrl}
           size="sm"
         />
         <div className="min-w-0 flex-1">
-          <h2 className="text-foreground font-semibold truncate">
+          <h2 className="truncate text-sm font-medium text-foreground">
             {conversation.otherPartyName}
           </h2>
           {conversation.otherPartySubtitle && (
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="truncate text-[11px] text-muted-foreground">
               {conversation.otherPartySubtitle}
             </p>
           )}
         </div>
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close messages"
-            className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-foreground hover:bg-second-background cursor-pointer transition-colors ${FOCUS_RING}`}
-          >
-            <X size={20} />
-          </button>
-        )}
       </div>
 
       {/* Messages */}
       {status === "loading" && <MessagesSkeleton />}
 
       {status === "error" && (
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
-          <AlertCircle size={28} className="text-red-500" />
-          <p className="text-foreground font-semibold">
-            Could not load messages
-          </p>
-          <p className="text-sm text-muted-foreground max-w-xs">{loadError}</p>
-          <button
-            type="button"
-            onClick={reload}
-            className={`inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold cursor-pointer hover:bg-primary-hover transition-colors ${FOCUS_RING}`}
-          >
-            <RotateCw size={14} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <AlertCircle size={28} className="text-danger" />
+          <p className="font-medium text-foreground">Could not load messages</p>
+          <p className="max-w-xs text-sm text-muted-foreground">{loadError}</p>
+          <Button variant="primary" size="sm" icon={RotateCw} onClick={reload}>
             Try again
-          </button>
+          </Button>
         </div>
       )}
 
@@ -330,7 +312,7 @@ export default function ChatWindow({
             role="log"
             aria-live="polite"
             aria-label="Messages"
-            className="no-scrollbar flex-1 min-h-0 overflow-y-auto px-3 lg:px-6 py-4 flex flex-col gap-1.5"
+            className="no-scrollbar flex-1 min-h-0 overflow-y-auto px-3 py-4 flex flex-col gap-1.5"
           >
             {messages.length === 0 && (
               <p className="m-auto text-sm text-muted-foreground text-center">
@@ -345,7 +327,7 @@ export default function ChatWindow({
                 <div key={m.id} className="flex flex-col gap-1.5">
                   {showDay && (
                     <div className="flex justify-center my-2">
-                      <span className="text-xs text-muted-foreground bg-second-background rounded-full px-3 py-1">
+                      <span className="text-[11px] text-muted-foreground border border-border bg-surface rounded-full px-3 py-0.5">
                         {dayLabel(date)}
                       </span>
                     </div>
@@ -363,12 +345,8 @@ export default function ChatWindow({
           </div>
 
           {sendError && (
-            <div
-              role="alert"
-              className="flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-red-400 bg-red-500/10 border-t border-border shrink-0"
-            >
-              <AlertCircle size={14} className="shrink-0" />
-              <span className="min-w-0 break-words">{sendError}</span>
+            <div role="alert" className="shrink-0 border-t border-border p-2">
+              <Alert variant="danger">{sendError}</Alert>
             </div>
           )}
 
@@ -398,33 +376,36 @@ function MessageBubble({
   return (
     <div className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
       <div
-        className={`max-w-[85%] lg:max-w-[70%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap break-words ${
+        className={`max-w-[85%] whitespace-pre-wrap break-words px-3 py-2 text-sm ${
           mine
-            ? "bg-primary text-primary-foreground rounded-br-md"
-            : "bg-muted text-foreground rounded-bl-md"
-        } ${pending ? "opacity-60" : ""} ${
-          failed ? "ring-2 ring-red-500" : ""
+            ? "rounded-lg rounded-br-[4px] bg-primary text-primary-foreground"
+            : "rounded-lg rounded-bl-[4px] border border-border bg-surface text-foreground"
+        } ${pending ? "opacity-70" : ""} ${
+          failed ? "ring-2 ring-danger" : ""
         }`}
       >
         {message.body}
       </div>
-      <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="mt-0.5 flex items-center gap-1 px-1 text-[11px] text-muted-foreground">
         {failed ? (
           <>
-            <span className="text-red-500">Failed to send</span>
+            <span className="text-danger">Failed to send</span>
             <button
               type="button"
               onClick={onRetry}
               disabled={retryDisabled}
               aria-label="Retry sending message"
-              className={`inline-flex items-center gap-1 text-primary font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded ${FOCUS_RING}`}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RotateCw size={11} />
               Retry
             </button>
           </>
         ) : pending ? (
-          <span>Sending...</span>
+          <>
+            <Clock className="h-3 w-3" />
+            <span>Sending...</span>
+          </>
         ) : (
           <span>{time}</span>
         )}
@@ -443,14 +424,14 @@ function MessagesSkeleton() {
   ];
   return (
     <div
-      className="flex-1 min-h-0 overflow-hidden px-3 lg:px-6 py-4 flex flex-col gap-3"
+      className="flex-1 min-h-0 overflow-hidden px-3 py-4 flex flex-col gap-3"
       aria-busy="true"
       aria-label="Loading messages"
     >
       {rows.map((cls, i) => (
         <div
           key={i}
-          className={`h-10 rounded-2xl bg-second-background animate-pulse ${cls}`}
+          className={`h-10 rounded-lg bg-surface-hover animate-pulse ${cls}`}
         />
       ))}
     </div>

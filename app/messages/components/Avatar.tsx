@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 const SIZE_CLASSES = {
-  sm: "w-10 h-10 text-base",
-  md: "w-12 h-12 text-lg",
+  sm: "h-8 w-8 text-xs",
+  md: "h-10 w-10 text-sm",
 } as const;
 
 export default function Avatar({
@@ -21,7 +21,7 @@ export default function Avatar({
 
   return (
     <div
-      className={`${SIZE_CLASSES[size]} shrink-0 rounded-full overflow-hidden bg-secondary text-black border border-border flex items-center justify-center font-medium`}
+      className={`${SIZE_CLASSES[size]} shrink-0 overflow-hidden rounded-md bg-primary-muted text-primary flex items-center justify-center font-semibold`}
       aria-hidden="true"
     >
       {showImage ? (

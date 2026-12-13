@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { SendHorizontal } from "lucide-react";
-import { FOCUS_RING } from "./ConversationList";
+import { Button } from "@/app/components/ui/ui";
 
 export const MAX_MESSAGE_LENGTH = 2000;
 const COUNTER_THRESHOLD = 1800;
@@ -41,8 +41,8 @@ export default function MessageComposer({
   };
 
   return (
-    <div className="border-t border-border bg-card px-3 py-3 shrink-0">
-      <div className="flex items-center gap-2">
+    <div className="shrink-0 border-t border-border bg-surface-raised p-3">
+      <div className="flex items-end gap-2 rounded-lg border border-border bg-surface-sunken p-1.5 shadow-[inset_0_1px_0_0_var(--shadow-hard)] focus-within:border-primary">
         <textarea
           ref={textareaRef}
           value={text}
@@ -61,33 +61,34 @@ export default function MessageComposer({
           }}
           placeholder="Type a message..."
           aria-label="Message"
-          className={`no-scrollbar flex-1 resize-none rounded-2xl bg-second-background text-foreground placeholder:text-muted-foreground border border-border px-4 py-2.5 text-sm leading-5 ${FOCUS_RING} focus-visible:outline-offset-0`}
+          className="no-scrollbar flex-1 resize-none bg-transparent px-2 py-1.5 text-sm leading-5 text-foreground outline-none placeholder:text-subtle"
           style={{
             minHeight: MIN_TEXTAREA_HEIGHT,
             maxHeight: MAX_TEXTAREA_HEIGHT,
           }}
         />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!canSend}
+        <Button
+          variant="primary"
+          size="sm"
+          iconOnly
+          icon={SendHorizontal}
           aria-label="Send message"
-          className={`shrink-0 w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 hover:bg-primary-hover transition-colors ${FOCUS_RING}`}
-        >
-          <SendHorizontal size={18} />
-        </button>
+          disabled={!canSend}
+          onClick={submit}
+        />
       </div>
-      {text.length > COUNTER_THRESHOLD && (
-        <p
-          className={`text-xs mt-1 text-right ${
-            text.length >= MAX_MESSAGE_LENGTH
-              ? "text-red-500"
-              : "text-muted-foreground"
-          }`}
-        >
-          {text.length}/{MAX_MESSAGE_LENGTH}
-        </p>
-      )}
+      <div className="mt-1 flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+        <span>Enter to send, Shift + Enter for a new line</span>
+        {text.length > COUNTER_THRESHOLD && (
+          <span
+            className={
+              text.length >= MAX_MESSAGE_LENGTH ? "text-danger" : undefined
+            }
+          >
+            {text.length}/{MAX_MESSAGE_LENGTH}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

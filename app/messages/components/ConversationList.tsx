@@ -30,70 +30,66 @@ export default function ConversationList({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="flex flex-col h-full min-h-0">
-      <ul className="no-scrollbar flex-1 overflow-y-auto min-h-0">
-        {conversations.map((c) => {
-          const selected = c.id === selectedId;
-          const hasUnread = c.unreadCount > 0;
-          return (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => onSelect(c.id)}
-                aria-current={selected ? "true" : undefined}
-                aria-label={`Open conversation with ${c.otherPartyName}${
-                  hasUnread ? `, ${c.unreadCount} unread` : ""
-                }`}
-                className={`w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer border-b border-border/60 transition-colors ${FOCUS_RING} focus-visible:-outline-offset-2 ${
-                  selected ? "bg-second-background" : "hover:bg-second-background/60"
-                }`}
-              >
-                <Avatar name={c.otherPartyName} logoUrl={c.otherPartyLogoUrl} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p
-                      className={`truncate text-foreground ${
-                        hasUnread ? "font-bold" : "font-semibold"
-                      }`}
-                    >
-                      {c.otherPartyName}
-                    </p>
-                    <span
-                      className="shrink-0 text-xs text-muted-foreground"
-                      suppressHydrationWarning
-                    >
-                      {shortTime(c.lastMessageAt)}
-                    </span>
-                  </div>
-                  {c.otherPartySubtitle && (
-                    <p className="truncate text-xs text-muted-foreground">
-                      {c.otherPartySubtitle}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between gap-2 mt-0.5">
-                    <p
-                      className={`truncate text-sm ${
-                        hasUnread
-                          ? "text-foreground font-medium"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {c.lastMessagePreview
-                        ? `${c.lastMessageSenderIsMe ? "You: " : ""}${c.lastMessagePreview}`
-                        : "No messages yet"}
-                    </p>
-                    {hasUnread && (
-                      <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold flex items-center justify-center">
-                        {c.unreadCount > 99 ? "99+" : c.unreadCount}
-                      </span>
-                    )}
-                  </div>
+    <ul className="no-scrollbar h-full min-h-0 overflow-y-auto p-2">
+      {conversations.map((c) => {
+        const selected = c.id === selectedId;
+        const hasUnread = c.unreadCount > 0;
+        return (
+          <li key={c.id}>
+            <button
+              type="button"
+              onClick={() => onSelect(c.id)}
+              aria-current={selected ? "true" : undefined}
+              aria-label={`Open conversation with ${c.otherPartyName}${
+                hasUnread ? `, ${c.unreadCount} unread` : ""
+              }`}
+              className={`flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${FOCUS_RING} focus-visible:-outline-offset-2 ${
+                selected ? "bg-primary-muted" : "hover:bg-surface-hover"
+              }`}
+            >
+              <Avatar name={c.otherPartyName} logoUrl={c.otherPartyLogoUrl} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span
+                    className={`truncate text-sm text-foreground ${
+                      hasUnread ? "font-semibold" : "font-medium"
+                    }`}
+                  >
+                    {c.otherPartyName}
+                  </span>
+                  <span
+                    className="shrink-0 text-[11px] text-muted-foreground"
+                    suppressHydrationWarning
+                  >
+                    {shortTime(c.lastMessageAt)}
+                  </span>
                 </div>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+                {c.otherPartySubtitle && (
+                  <p className="truncate text-[11px] text-subtle">
+                    {c.otherPartySubtitle}
+                  </p>
+                )}
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`truncate text-xs ${
+                      hasUnread ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
+                    {c.lastMessagePreview
+                      ? `${c.lastMessageSenderIsMe ? "You: " : ""}${c.lastMessagePreview}`
+                      : "No messages yet"}
+                  </span>
+                  {hasUnread && (
+                    <span className="ml-auto inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                      {c.unreadCount > 99 ? "99+" : c.unreadCount}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
