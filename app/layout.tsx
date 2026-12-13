@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Rubik } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { ToastProvider } from "@/app/components/ui/Toast";
 
 const rubik = Rubik({
   subsets: ["latin"],
@@ -38,7 +39,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${rubik.variable} antialiased`}>
         <ThemeProvider attribute="class" enableSystem defaultTheme="system">
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>
       </body>
     </html>
