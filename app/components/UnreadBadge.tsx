@@ -1,3 +1,6 @@
+import { CountBadge } from "./ui/extra";
+
+/** Unread message count in the kit's cyan badge, with screen reader text. Renders nothing at 0. */
 export default function UnreadBadge({
   count,
   className = "",
@@ -8,10 +11,10 @@ export default function UnreadBadge({
   if (count <= 0) return null;
 
   return (
-    <span
-      className={`inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs font-semibold leading-none text-white ${className}`}
-    >
-      <span aria-hidden="true">{count > 9 ? "9+" : count}</span>
+    <span className={`inline-flex ${className}`}>
+      <span aria-hidden="true" className="inline-flex">
+        <CountBadge count={count} />
+      </span>
       <span className="sr-only">
         {`${count} unread ${count === 1 ? "message" : "messages"}`}
       </span>

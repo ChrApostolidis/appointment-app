@@ -1,45 +1,38 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { userType } from "../registerForms/components/LockedRegisterForm";
+import { cx } from "./ui/ui";
+import { isActive, topLinks } from "./shell/nav";
 
-interface NavMenuItem {
-  name: string;
-  link: string;
-}
-
+/** Top bar links for the current role. Active link gets the tinted fill. */
 export default function NavMenu({ user }: { user: userType | null }) {
-  let NavMenuItems: NavMenuItem[] = [];
-
-  if (user?.role === "user") {
-    NavMenuItems = [
-      { name: "My Appointments", link: "/myAppointments" },
-      { name: "Book", link: "/book" },
-      { name: "Calendar", link: "/calendar" },
-    ];
-  } else if (user?.role === "provider") {
-    NavMenuItems = [
-      { name: "My Appointments", link: "/myAppointments" },
-      { name: "Services", link: "/providerServices" },
-      { name: "Calendar", link: "/calendar" },
-    ];
-  }
+  const pathname = usePathname();
+  const links = topLinks(user?.role);
+  if (links.length === 0) return null;
 
   return (
-    <div className="hidden lg:flex gap-10 items-center">
-      <nav className="">
-        <ul className="flex space-x-8">
-          {NavMenuItems.map(({ name, link }) => (
-            <li key={name}>
-              <a
-                href={link}
-                className="text-foreground hover:text-primary lg:text-xl"
-              >
-                {name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
+    <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+      {links.map(({ name, href, icon: Icon }) => {
+        const active = isActive(pathname, href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cx(
+              "flex h-8 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors",
+              active
+                ? "bg-primary-muted text-primary"
+                : "text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {name}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

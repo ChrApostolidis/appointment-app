@@ -1,13 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { MessageSquare, Moon, Search, Sun } from "lucide-react";
 import { userType } from "../registerForms/components/LockedRegisterForm";
 import Profile from "./Profile";
 import NavMenu from "./NavMenu";
-import BurgerButton from "./BurgerButton";
 import MobileDrawer from "./MobileDrawer";
-import Link from "next/link";
+import CommandPalette, { type PaletteItem } from "./CommandPalette";
+import ThemeSwitcher from "./shell/ThemeSwitcher";
+import { moreLinks, profileLink, topLinks } from "./shell/nav";
+import { BurgerButton } from "./ui/extra";
+import { Logo } from "./ui/Logo";
+import { useIsClient } from "./ui/dialog";
+import { Button, ButtonLink, Kbd } from "./ui/ui";
 import { getUnreadCount } from "@/app/messages/actions/actions";
 import MessagesPanel, {
   type MessagesPanelRequest,
@@ -20,9 +28,13 @@ import {
 
 const UNREAD_POLL_INTERVAL_MS = 30_000;
 
+/** Top Bar (N1): wordmark, role links, search box (opens the palette), theme switcher, account menu. */
 export default function Header({ user }: { user: userType | null }) {
-  const [isSticky, setIsSticky] = useState(false);
+  const router = useRouter();
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useIsClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [messagesRequest, setMessagesRequest] =
     useState<MessagesPanelRequest | null>(null);
@@ -86,75 +98,140 @@ export default function Header({ user }: { user: userType | null }) {
 
   const visibleUnreadCount = canMessage ? unreadCount : 0;
 
+  // Ctrl+K / Cmd+K opens the palette from anywhere, except while typing in some other field.
+  const hasPalette = !!user;
   useEffect(() => {
-    const handleScroll = () => {
-      setIsSticky(window.scrollY > 50);
+    if (!hasPalette) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if (typing && !t.closest("[data-command-palette]")) return;
+      e.preventDefault();
+      setPaletteOpen((o) => !o);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hasPalette]);
+
+  const isDark = mounted && resolvedTheme === "dark";
+  // Detected after mount so the server render (Ctrl) matches hydration
+  const isMac = mounted && /Mac|iPhone|iPad/.test(navigator.platform);
+
+  const paletteItems = useMemo<PaletteItem[]>(() => {
+    if (!user) return [];
+    const pages = [...topLinks(user.role), ...moreLinks(user.role), profileLink];
+    const items: PaletteItem[] = pages.map((l) => ({
+      id: l.href,
+      group: "Go to",
+      label: l.name,
+      icon: l.icon,
+      run: () => router.push(l.href),
+    }));
+    if (canMessage) {
+      items.push({
+        id: "messages",
+        group: "Go to",
+        label: visibleUnreadCount > 0 ? `Messages (${visibleUnreadCount} unread)` : "Messages",
+        icon: MessageSquare,
+        run: () => openMessages(),
+      });
+    }
+    items.push({
+      id: "theme",
+      group: "Actions",
+      label: "Toggle theme",
+      icon: isDark ? Sun : Moon,
+      run: () => setTheme(isDark ? "light" : "dark"),
+    });
+    return items;
+  }, [user, canMessage, visibleUnreadCount, isDark, router, openMessages, setTheme]);
+
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
 
   return (
     <>
       {/* Spacer to prevent layout shift when header is fixed */}
-      <div className="h-20"></div>
-      <header
-        className={`h-20 fixed top-0 left-0 w-full z-50 transition-all duration-500 ${
-          isSticky ? "bg-second-background shadow-lg" : "bg-second-background"
-        }`}
-      >
-        <div className="flex justify-between items-center h-20">
-          <div className="flex items-center ">
-            <Link href="/" className="ml-2">
-              <div className="flex items-center justify-center">
-                <Image
-                  src="/app-logo.png"
-                  alt="App Logo"
-                  width={64}
-                  height={64}
-                />
-                <p className="text-xl lg:text-2xl">
-                  Appoint<span className="text-primary">Me</span>
-                </p>
-              </div>
-            </Link>
-          </div>
+      <div className="h-14"></div>
+      <header className="fixed top-0 left-0 z-50 w-full border-b border-border bg-surface">
+        <div className="flex h-14 items-center gap-4 px-4 lg:gap-6 lg:px-6">
+          <Link href="/" aria-label="AppointMe home" className="flex shrink-0 items-center">
+            <Logo className="h-[22px] w-auto text-foreground" />
+          </Link>
+
           <NavMenu user={user} />
 
-          <div className="hidden lg:flex">
-            {user ? (
+          <div className="ml-auto flex items-center gap-2">
+            {user && (
               <>
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  className="hidden h-8 w-56 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-sunken px-2.5 text-sm text-subtle transition-colors hover:border-primary/50 xl:flex"
+                >
+                  <Search className="h-4 w-4" aria-hidden="true" />
+                  Search...
+                  <span className="sr-only">Opens the command palette</span>
+                  <span className="ml-auto flex gap-1" aria-hidden="true">
+                    <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
+                    <Kbd>K</Kbd>
+                  </span>
+                </button>
+                <span className="xl:hidden">
+                  <Button
+                    variant="transparent"
+                    size="sm"
+                    iconOnly
+                    icon={Search}
+                    aria-label="Search pages and actions"
+                    onClick={() => setPaletteOpen(true)}
+                  />
+                </span>
+              </>
+            )}
+
+            <div className="hidden md:block">
+              <ThemeSwitcher compact id="header-theme" />
+            </div>
+
+            {user ? (
+              <div className="hidden lg:block">
                 <Profile
                   user={user}
                   unreadCount={visibleUnreadCount}
                   onOpenMessages={canMessage ? () => openMessages() : undefined}
                 />
-              </>
-            ) : (
-              <div>
-                <Link
-                  href="/authPage"
-                  className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
-                >
-                  Login / Register
-                </Link>
               </div>
+            ) : (
+              <ButtonLink href="/authPage" variant="primary" size="sm" className="hidden sm:inline-flex">
+                Login / Register
+              </ButtonLink>
             )}
+
+            <div className="relative lg:hidden">
+              <BurgerButton open={menuOpen} onClick={() => setMenuOpen((s) => !s)} />
+              {visibleUnreadCount > 0 && !menuOpen && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-1 -right-1 h-3 w-3 rounded-full bg-primary ring-2 ring-surface"
+                  />
+                  <span className="sr-only">Unread messages</span>
+                </>
+              )}
+            </div>
           </div>
-          <BurgerButton
-            isOpen={menuOpen}
-            onToggle={() => setMenuOpen((s) => !s)}
-            hasUnread={visibleUnreadCount > 0}
-          />
         </div>
       </header>
       <MobileDrawer
         user={user}
         unreadCount={visibleUnreadCount}
         onOpenMessages={canMessage ? () => openMessages() : undefined}
+        onOpenSearch={user ? () => setPaletteOpen(true) : undefined}
         isOpen={menuOpen}
         onClose={() => setMenuOpen(false)}
       />
+      {user && <CommandPalette open={paletteOpen} onClose={closePalette} items={paletteItems} />}
       {user && canMessage && (
         <MessagesPanel
           user={user}
