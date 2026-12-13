@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PlusIcon } from "lucide-react";
-import MainButton from "@/app/components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 import { Service } from "@/drizzle/schema";
 import ServicesList from "./ServicesList";
 import AddServiceModal from "./AddServiceModal";
@@ -27,13 +27,13 @@ export default function ServicesPageClient({
           <p className="text-lg">From here you can manage your services.</p>
         </div>
         <div className="mt-2 lg:absolute lg:right-4 lg:mt-0">
-          <MainButton
-            className="flex rounded items-center justify-center"
+          <Button
+            variant="primary"
+            icon={PlusIcon}
             onClick={() => setIsAddModalOpen(true)}
           >
-            <PlusIcon className="mr-2" />
             Add Services
-          </MainButton>
+          </Button>
         </div>
       </div>
 

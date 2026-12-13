@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Service } from "@/drizzle/schema";
+import { Toggle } from "@/app/components/ui/ui";
 import { deleteService, toggleService } from "../actions/serviceActions";
 
 type ServicesCardProps = {
@@ -47,18 +48,13 @@ export default function ServicesCard({ service, onEdit }: ServicesCardProps) {
             {!enabled && <p className="text-sm text-foreground">Inactive</p>}
           </div>
           <div className="flex items-center gap-3">
-            <button
-              onClick={handleToggle}
-              className={`z-11 w-12 h-6 rounded-full transition-colors duration-300 ${
-                enabled ? "bg-primary" : "bg-gray-400"
-              }`}
-            >
-              <div
-                className={`w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-300 ${
-                  enabled ? "translate-x-6" : "translate-x-1"
-                }`}
-              ></div>
-            </button>
+            <div className="relative z-[11]">
+              <Toggle
+                checked={enabled}
+                onChange={handleToggle}
+                label={enabled ? "Deactivate service" : "Activate service"}
+              />
+            </div>
           </div>
         </div>
         <h2 className="text-xl font-semibold mb-1">{service.name}</h2>

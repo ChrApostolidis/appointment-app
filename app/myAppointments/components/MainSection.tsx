@@ -10,7 +10,7 @@ import {
 } from "../actions/actions";
 import { userType } from "@/app/registerForms/components/LockedRegisterForm";
 import ProviderAppointmentCard from "./ProviderAppointmentCard";
-import { PaginationWithLinks } from "@/components/ui/pagination-with-links";
+import { Pagination } from "@/app/components/ui/Pagination";
 import { CalendarX } from "lucide-react";
 
 const EMPTY_STATE_COPY: Record<
@@ -79,11 +79,11 @@ export default function MainSection({
 
           {totalCount > pageSize && (
             <div className="w-[90%] lg:max-w-2xl mt-8">
-              <PaginationWithLinks
+              <Pagination
                 page={currentPage}
                 pageSize={pageSize}
                 totalCount={totalCount}
-                navigationMode="router"
+                className="w-full"
               />
             </div>
           )}

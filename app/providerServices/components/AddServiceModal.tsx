@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Modal from "@/app/profile/components/Modal";
-import MainButton from "@/app/components/MainButton";
+import { Modal } from "@/app/components/ui/Modal";
+import { Button } from "@/app/components/ui/ui";
 import { Service } from "@/drizzle/schema";
 import { ServiceFormSchema, ServiceFormValues } from "../schema";
 import { createService, updateService } from "../actions/serviceActions";
@@ -55,10 +55,11 @@ export default function AddServiceModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
-      <h2 className="text-xl font-bold text-foreground mb-4">
-        {editingService ? "Edit Service" : "Add Service"}
-      </h2>
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      title={editingService ? "Edit Service" : "Add Service"}
+    >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium text-foreground">
@@ -104,9 +105,9 @@ export default function AddServiceModal({
         </div>
 
         <div className="flex justify-center pt-2 border-t border-primary">
-          <MainButton type="submit" disabled={isSubmitting}>
+          <Button variant="primary" type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Saving..." : "Save Service"}
-          </MainButton>
+          </Button>
         </div>
       </form>
     </Modal>

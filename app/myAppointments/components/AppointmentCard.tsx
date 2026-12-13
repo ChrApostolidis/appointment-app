@@ -1,9 +1,9 @@
 "use client";
 
 import { Briefcase, Calendar, Clock2, Clock8, MapPin, Store } from "lucide-react";
-import MainButton from "../../components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 import { Bookings } from "../actions/actions";
-import Modal from "@/app/profile/components/Modal";
+import { Modal } from "@/app/components/ui/Modal";
 import Appoinements from "@/app/book/[id]/components/Appoinements";
 import ContainerCalendar from "@/app/book/[id]/components/ContainerCalendar";
 import { useState } from "react";
@@ -171,21 +171,22 @@ export default function AppointmentCard({ bookings }: AppointmentCardProps) {
         {/* Reschedule button */}
         {(status === "Pending" || status === "Upcoming") && (
           <div className="mt-5 pt-4 border-t border-border">
-            <MainButton onClick={handleRescheduleClick} className="w-full">
+            <Button variant="primary" onClick={handleRescheduleClick} className="w-full">
               Reschedule
-            </MainButton>
+            </Button>
           </div>
         )}
       </div>
 
       {/* Reschedule modal */}
       {isOpen && (
-        <Modal isOpen={isOpen} onClose={() => setIsOpen(false)}>
+        <Modal
+          open={isOpen}
+          onClose={() => setIsOpen(false)}
+          title="Reschedule Appointment"
+        >
           <form onSubmit={handleReschedule}>
             <div className="flex flex-col gap-5">
-              <h3 className="text-xl lg:text-2xl text-foreground">
-                Reschedule Appointment
-              </h3>
               <div className="flex justify-start gap-2 pb-2 border-b border-primary">
                 <Calendar size={18} className="text-foreground" />
                 <p className="text-sm text-foreground">Select Date</p>
@@ -211,9 +212,9 @@ export default function AppointmentCard({ bookings }: AppointmentCardProps) {
               />
             </div>
             <div className="flex justify-center items-center mt-3 border-t border-primary pt-4">
-              <MainButton type="submit" disabled={isDisabled}>
+              <Button variant="primary" type="submit" disabled={isDisabled}>
                 Reschedule Appointment
-              </MainButton>
+              </Button>
             </div>
           </form>
         </Modal>

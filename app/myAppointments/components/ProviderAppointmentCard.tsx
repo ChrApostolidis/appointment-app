@@ -9,13 +9,13 @@ import {
   MapPin,
   XCircle,
 } from "lucide-react";
-import MainButton from "../../components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 import {
   cancelBooking,
   confirmBooking,
   ProviderBookings,
 } from "../actions/actions";
-import Modal from "@/app/profile/components/Modal";
+import { Modal } from "@/app/components/ui/Modal";
 import { useState, useTransition } from "react";
 
 type ProviderAppointmentCardProps = {
@@ -149,21 +149,25 @@ export default function ProviderAppointmentCard({
         {/* Manage button for pending */}
         {status === "Pending" && (
           <div className="mt-5 pt-4 border-t border-border">
-            <MainButton onClick={() => setIsOpen(true)} className="w-full">
+            <Button
+              variant="primary"
+              onClick={() => setIsOpen(true)}
+              className="w-full"
+            >
               Manage Booking
-            </MainButton>
+            </Button>
           </div>
         )}
       </div>
 
       {/* Manage modal */}
       {isOpen && (
-        <Modal isOpen={isOpen} onClose={() => setIsOpen(false)}>
+        <Modal
+          open={isOpen}
+          onClose={() => setIsOpen(false)}
+          title="Manage Booking"
+        >
           <div>
-            <p className="text-foreground text-xl font-semibold text-center lg:text-2xl mb-6">
-              Manage Booking
-            </p>
-
             {/* Client info */}
             <div className="bg-second-background rounded-xl p-4 mb-5 space-y-2">
               <div className="flex justify-between text-sm">
@@ -194,22 +198,24 @@ export default function ProviderAppointmentCard({
 
             {/* Actions */}
             <div className="flex gap-3">
-              <button
+              <Button
+                variant="danger"
+                icon={XCircle}
                 disabled={isPending}
                 onClick={handleCancel}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-red-400 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex-1"
               >
-                <XCircle size={16} />
                 {pendingAction === "cancel" && isPending ? "Cancelling..." : "Cancel"}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
+                icon={CheckCircle}
                 disabled={isPending}
                 onClick={handleConfirm}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex-1"
               >
-                <CheckCircle size={16} />
                 {pendingAction === "confirm" && isPending ? "Confirming..." : "Confirm"}
-              </button>
+              </Button>
             </div>
           </div>
         </Modal>
