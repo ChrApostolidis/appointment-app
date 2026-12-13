@@ -1,8 +1,8 @@
 "use client";
 
 import { Edit, Clock } from "lucide-react";
-import MainButton from "@/app/components/MainButton";
-import Modal from "./Modal";
+import { Button } from "@/app/components/ui/ui";
+import { Modal } from "@/app/components/ui/Modal";
 import Hours from "./Hours";
 import EditHours from "./EditHours";
 import { useState } from "react";
@@ -54,22 +54,21 @@ export default function WorkingHours({ data }: WorkingHoursProps) {
           </div>
         </div>
         <div className="flex items-center justify-center lg:justify-end">
-          <MainButton
+          <Button
+            variant="primary"
             onClick={() => {
               handleEdit();
               handleOpenModal();
             }}
-            className="flex items-center gap-2 hover:bg-indigo-700 text-foreground px-6 py-3 rounded-xl shadow-md hover:shadow-lg"
           >
             Edit Hours
             <Edit className="w-5 h-5" />
-          </MainButton>
+          </Button>
         </div>
       </div>
 
       <div className="space-y-2">
-        <Modal isOpen={isModalOpen} onClose={handleCloseModal}>
-          <h3 className="font-bold text-xl text-center lg:text-2xl">Edit Working Hours</h3>
+        <Modal open={isModalOpen} onClose={handleCloseModal} title="Edit Working Hours">
           <EditHours
             setWorkingHours={setWorkingHours}
             tempHours={tempHours}

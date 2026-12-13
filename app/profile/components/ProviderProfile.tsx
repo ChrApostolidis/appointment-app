@@ -1,7 +1,7 @@
 import Header from "../../components/Header";
 import { Calendar, Check, Edit, Mail, MapPin } from "lucide-react";
 import Image from "next/image";
-import MainButton from "../../components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 import WorkingHours from "../components/WorkingHours";
 import ClosedDates from "../components/ClosedDates";
 import { FullProviderData } from "../actions/profileActions";
@@ -56,12 +56,12 @@ export default function ProviderProfile({
                   )}
                 </div>
 
-                <MainButton className="mt-4 lg:mt-20 hover:bg-indigo-700">
+                <Button variant="primary" className="mt-4 lg:mt-20">
                   <div className="flex justify-center items-center gap-2">
                     Edit Profile
                     <Edit className="w-5 h-5" />
                   </div>
-                </MainButton>
+                </Button>
               </div>
 
               {/* Name and Bio */}

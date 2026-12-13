@@ -1,7 +1,7 @@
 "use client";
 import { dayNames, orderedDayNames, WorkingHours } from "../data/hoursData";
-import MainButton from "@/app/components/MainButton";
-import Toggle from "./Toggle";
+import { Button, Toggle } from "@/app/components/ui/ui";
+import { Dropdown } from "@/app/components/ui/Menu";
 import { updateProviderWorkingHours } from "../actions/profileActions";
 import { timeOptions } from "../utils/helper";
 
@@ -28,6 +28,31 @@ export default function EditHours({
     setIsModalOpen(false);
   };
 
+  const toggleDay = (day: string) => {
+    setTempHours((prev) => {
+      const current = prev[day];
+      const turningOn = !current.enabled;
+      return {
+        ...prev,
+        [day]: {
+          ...current,
+          enabled: turningOn,
+          start: turningOn && current.start === "Closed" ? "09:00" : current.start,
+          end: turningOn && current.end === "Closed" ? "17:00" : current.end,
+        },
+      };
+    });
+  };
+
+  const setTime = (day: string, field: "start" | "end", value: string) => {
+    setTempHours((prev) => ({
+      ...prev,
+      [day]: { ...prev[day], [field]: value },
+    }));
+  };
+
+  const options = timeOptions.map((time) => ({ value: time, label: time }));
+
   return (
     <>
       {orderedDayNames.map((day) => (
@@ -40,9 +65,9 @@ export default function EditHours({
               {dayNames[day]}
             </span>
             <Toggle
-              setTempHours={setTempHours}
-              day={day}
-              enabled={tempHours[day].enabled}
+              checked={tempHours[day].enabled}
+              onChange={() => toggleDay(day)}
+              label={`Open on ${dayNames[day]}`}
             />
           </div>
           <div className="flex gap-1">
@@ -50,48 +75,29 @@ export default function EditHours({
               <span className="text-sm text-foreground lg:text-lg">Closed</span>
             ) : (
               <>
-                <select
+                <Dropdown
                   value={tempHours[day].start}
-                  onChange={(e) => {
-                    setTempHours((prev) => ({
-                      ...prev,
-                      [day]: { ...prev[day], start: e.target.value },
-                    }));
-                  }}
-                  className="text-sm text-gray-400 lg:text-lg"
-                >
-                  {timeOptions.map((time) => (
-                    <option key={time} value={time}>
-                      {time}
-                    </option>
-                  ))}
-                </select>
-
-                <select
+                  onChange={(v) => setTime(day, "start", v)}
+                  options={options}
+                  size="md"
+                  aria-label={`${dayNames[day]} opening time`}
+                />
+                <Dropdown
                   value={tempHours[day].end}
-                  onChange={(e) => {
-                    setTempHours((prev) => ({
-                      ...prev,
-                      [day]: { ...prev[day], end: e.target.value },
-                    }));
-                  }}
-                  className="text-sm text-gray-400 lg:text-lg"
-                >
-                  {timeOptions.map((time) => (
-                    <option key={time} value={time}>
-                      {time}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setTime(day, "end", v)}
+                  options={options}
+                  size="md"
+                  aria-label={`${dayNames[day]} closing time`}
+                />
               </>
             )}
           </div>
         </div>
       ))}
       <div className="flex justify-center items-center mt-5 lg:px-10">
-        <MainButton onClick={() => handleSave()} className="w-full">
+        <Button variant="primary" onClick={() => handleSave()} className="w-full">
           Save Changes
-        </MainButton>
+        </Button>
       </div>
     </>
   );

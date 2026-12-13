@@ -4,10 +4,10 @@ import { useState, useTransition } from "react";
 
 import Header from "@/app/components/Header";
 import { Edit, Calendar, Mail, MapPin } from "lucide-react";
-import MainButton from "@/app/components/MainButton";
+import { Button } from "@/app/components/ui/ui";
 import { notFound } from "next/navigation";
 import { userType } from "@/app/registerForms/components/LockedRegisterForm";
-import Modal from "./Modal";
+import { Modal } from "@/app/components/ui/Modal";
 import { updateCustomerProfile } from "../actions/profileActions";
 
 type CustomerProfileProps = {
@@ -26,9 +26,7 @@ export default function CustomerProfile({
 }: CustomerProfileProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pendingAction, setPendingAction] = useState<
-    "cancel" | "confirm" | null
-  >(null);
+  const [pendingAction, setPendingAction] = useState<"confirm" | null>(null);
   const [isPending, startTransition] = useTransition();
 
   if (!customer) return notFound();
@@ -96,95 +94,81 @@ export default function CustomerProfile({
                   </span>
                 </div>
 
-                <MainButton
+                <Button
+                  variant="primary"
                   onClick={() => {
                     setIsOpen(true);
                     setError(null);
                   }}
-                  className="mt-4 lg:mt-20 hover:bg-indigo-700"
+                  className="mt-4 lg:mt-20"
                 >
                   <div className="flex justify-center items-center gap-2">
                     Edit Profile
                     <Edit className="w-5 h-5" />
                   </div>
-                </MainButton>
-                {isOpen && (
-                  <Modal isOpen={isOpen} onClose={() => setIsOpen(false)}>
-                    <div className="rounded-xl bg-background p-6 shadow-xl">
-                      <h3 className="mb-6 text-center text-xl font-semibold text-foreground lg:text-2xl">
-                        Edit Customer Profile
-                      </h3>
-                      {error && (
-                        <div className="text-center mb-4 rounded-lg bg-red-100 p-4 text-red-700">
-                          {error}
-                        </div>
-                      )}
-
-                      <form className="space-y-4" onSubmit={onSubmit}>
-                        <div className="flex flex-col gap-1">
-                          <label
-                            htmlFor="name"
-                            className="text-sm font-medium text-foreground"
-                          >
-                            Name
-                          </label>
-                          <input
-                            type="text"
-                            name="name"
-                            placeholder={customer.name}
-                            className="rounded-lg border border-gray-300 px-3 py-2 text-foreground 
-                     focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                          />
-                        </div>
-
-                        <div className="flex flex-col gap-1">
-                          <label
-                            htmlFor="email"
-                            className="text-sm font-medium text-foreground"
-                          >
-                            Email
-                          </label>
-                          <input
-                            type="email"
-                            name="email"
-                            placeholder={customer.email}
-                            className="rounded-lg border border-gray-300 px-3 py-2 text-foreground
-                     focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                          />
-                        </div>
-
-                        {/* Actions */}
-                        <div className="mt-6 lg:flex lg:justify-end lg:gap-2 ">
-                          <MainButton
-                            disabled={isPending}
-                            type="button"
-                            onClick={() => {
-                              setIsOpen(false);
-                              setError(null);
-                              setPendingAction("cancel");
-                            }}
-                            variant="danger"
-                            className="mb-2 w-full lg:w-auto lg:mb-0"
-                          >
-                            {isPending && pendingAction === "cancel"
-                              ? "Closing..."
-                              : "Cancel"}
-                          </MainButton>
-
-                          <MainButton
-                            disabled={isPending}
-                            type="submit"
-                            className="w-full lg:w-auto"
-                          >
-                            {isPending && pendingAction === "confirm"
-                              ? "Updating..."
-                              : "Update Changes"}
-                          </MainButton>
-                        </div>
-                      </form>
+                </Button>
+                <Modal
+                  open={isOpen}
+                  onClose={() => {
+                    setIsOpen(false);
+                    setError(null);
+                  }}
+                  title="Edit Customer Profile"
+                >
+                  {error && (
+                    <div className="text-center mb-4 rounded-lg bg-red-100 p-4 text-red-700">
+                      {error}
                     </div>
-                  </Modal>
-                )}
+                  )}
+
+                  <form className="space-y-4" onSubmit={onSubmit}>
+                    <div className="flex flex-col gap-1">
+                      <label
+                        htmlFor="name"
+                        className="text-sm font-medium text-foreground"
+                      >
+                        Name
+                      </label>
+                      <input
+                        type="text"
+                        name="name"
+                        placeholder={customer.name}
+                        className="rounded-lg border border-gray-300 px-3 py-2 text-foreground 
+                     focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label
+                        htmlFor="email"
+                        className="text-sm font-medium text-foreground"
+                      >
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        name="email"
+                        placeholder={customer.email}
+                        className="rounded-lg border border-gray-300 px-3 py-2 text-foreground
+                     focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                    </div>
+
+                    {/* Actions */}
+                    <div className="mt-6 lg:flex lg:justify-end lg:gap-2 ">
+                      <Button
+                        variant="primary"
+                        disabled={isPending}
+                        type="submit"
+                        className="w-full lg:w-auto"
+                      >
+                        {isPending && pendingAction === "confirm"
+                          ? "Updating..."
+                          : "Update Changes"}
+                      </Button>
+                    </div>
+                  </form>
+                </Modal>
               </div>
               {/* Name and Bio */}
               <div className="space-y-4 mb-6 animate-fade-in-delay">

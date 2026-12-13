@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { CalendarOff, Plus, X } from "lucide-react";
-import MainButton from "@/app/components/MainButton";
-import Modal from "./Modal";
+import { Button } from "@/app/components/ui/ui";
+import { Modal } from "@/app/components/ui/Modal";
 import { updateProviderClosedDates } from "../actions/profileActions";
 import { startOfToday } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -75,13 +75,10 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
           </p>
         </div>
         <div className="flex items-center justify-center lg:justify-end">
-          <MainButton
-            onClick={handleOpen}
-            className="flex items-center gap-2 hover:bg-indigo-700 text-foreground px-6 py-3 rounded-xl shadow-md hover:shadow-lg"
-          >
+          <Button variant="primary" onClick={handleOpen}>
             Manage Dates
             <Plus className="w-5 h-5" />
-          </MainButton>
+          </Button>
         </div>
       </div>
 
@@ -103,13 +100,12 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
         <p className="text-muted-foreground text-sm px-2">No closed dates set.</p>
       )}
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <h3 className="font-bold text-xl text-center lg:text-2xl mb-4">
-          Manage Closed Dates
-        </h3>
-        <p className="text-sm text-muted-foreground text-center mb-4">
-          Click a date to toggle it closed. Selected dates are highlighted.
-        </p>
+      <Modal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Manage Closed Dates"
+        description="Click a date to toggle it closed. Selected dates are highlighted."
+      >
 
         <div className="flex justify-center">
           <Calendar
@@ -154,13 +150,14 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
         )}
 
         <div className="flex justify-center mt-6">
-          <MainButton
+          <Button
+            variant="primary"
             onClick={handleSave}
             disabled={isSaving}
             className="w-full"
           >
             {isSaving ? "Saving..." : "Save Changes"}
-          </MainButton>
+          </Button>
         </div>
       </Modal>
     </div>
