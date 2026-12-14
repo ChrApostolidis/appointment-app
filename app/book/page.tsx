@@ -1,6 +1,9 @@
 import { getCurrentUser } from "@/auth/currentUser";
+import { PageHeader } from "@/app/components/ui/ui";
+import { PageContainer } from "@/app/components/ui/PageContainer";
 import Header from "../components/Header";
-import SpecialistFinderBanner from "../components/SpecialistFinderBanner";
+import SpecialistFinder from "./components/SpecialistFinder";
+import DateFilter from "./components/DateFilter";
 import Filters from "./components/Filters";
 import ProfileCard from "./components/ProfileCard";
 import { getFilteredProviders, providers } from "./actions/actions";
@@ -46,28 +49,34 @@ export default async function BookPage({
   return (
     <div className="bg-background">
       <Header user={currentUser} />
-      <div className="text-center mt-10">
-        <h2 className="text-3xl">Book Appointment</h2>
-      </div>
-      <div className="m-6">
-        <SpecialistFinderBanner />
-      </div>
-      <div className="flex flex-col gap-10 lg:flex-row lg:mx-12">
-        <Filters />
-        <Suspense fallback={<Loading>Loading providers...</Loading>}>
-          {filteredProviders && <ProfileCard providers={filteredProviders} date={date} />}
-        </Suspense>
-      </div>
-      {filteredProviders.length > 0 && (
-        <div className="my-10 flex items-center justify-center">
-          <Pagination
-            className="w-full"
-            page={Number(page)}
-            pageSize={Number(per_page)}
-            totalCount={totalCount}
-          />
+      <PageContainer>
+        <PageHeader
+          title="Book an appointment"
+          subtitle="Find a provider, pick a time, done."
+        />
+        <SpecialistFinder />
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <Filters />
+          <div className="min-w-0 flex-1">
+            <DateFilter />
+            <Suspense fallback={<Loading>Loading providers...</Loading>}>
+              {filteredProviders && (
+                <ProfileCard providers={filteredProviders} date={date} />
+              )}
+            </Suspense>
+            {filteredProviders.length > 0 && (
+              <div className="mt-4">
+                <Pagination
+                  className="w-full"
+                  page={Number(page)}
+                  pageSize={Number(per_page)}
+                  totalCount={totalCount}
+                />
+              </div>
+            )}
+          </div>
         </div>
-      )}
+      </PageContainer>
     </div>
   );
 }

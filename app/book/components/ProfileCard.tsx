@@ -1,11 +1,12 @@
-import { Button } from "@/app/components/ui/ui";
-import { providers } from "../actions/actions";
-import Link from "next/link";
-import ImageRender from "./ImageRender";
-import { Suspense } from "react";
-import Loading from "./Loading";
+"use client";
 
-export default async function ProfileCard({
+import { Clock, MapPin, SearchX } from "lucide-react";
+import Link from "next/link";
+import { ButtonLink, EmptyState, Panel } from "@/app/components/ui/ui";
+import type { providers } from "../actions/actions";
+import ImageRender from "./ImageRender";
+
+export default function ProfileCard({
   providers,
   date,
 }: {
@@ -14,59 +15,77 @@ export default async function ProfileCard({
 }) {
   if (providers.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center text-slate-500 text-2xl">
-        No providers found.
+      <div className="min-w-0 flex-1">
+        <Panel>
+          <EmptyState
+            icon={SearchX}
+            title="No providers found"
+            text="Try another profession or clear the filters to see everyone."
+            action={<ButtonLink href="/book">Clear filters</ButtonLink>}
+          />
+        </Panel>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 space-y-6">
+    <div className="min-w-0 flex-1 space-y-3">
       {providers.map((provider) => {
+        const href = `/book/${provider.userId}${date ? `?date=${date}` : ""}`;
         return (
           <div
             key={provider.userId}
-            className="bg-card rounded-lg border border-border overflow-hidden hover:border-primary/40 hover:shadow-md transition-all duration-200"
+            className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 transition-colors duration-150 hover:border-primary/50 sm:flex-row sm:items-center"
           >
-            <Link href={`/book/${provider.userId}${date ? `?date=${date}` : ""}`} key={provider.userId}>
-              <div className="flex flex-col md:flex-row">
-                <Suspense fallback={<Loading>Loading image...</Loading>}>
-                  <ImageRender className="md:w-64 md:h-auto h-48" provider={provider} />
-                </Suspense>
-
-                <div className="flex-1 p-6 flex flex-col">
-                  <div className="flex items-start justify-between gap-4 mb-3">
-                    <div>
-                      <h2 className="text-xl font-semibold text-foreground mb-1">
-                        {provider.businessName}
-                      </h2>
-                      <p className="text-sm text-muted-foreground">
-                        {provider.serviceCategory}
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success/10 text-success text-xs font-medium">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
-                      Available
-                    </span>
-                  </div>
-
-                  <p className="text-muted-foreground text-sm leading-relaxed mb-4 line-clamp-2">
-                    {provider.description || "No description available."}
-                  </p>
-
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4">
-                    <span>Thessaloniki</span>
-                    <span> 09:00 - 18:00</span>
-                  </div>
-
-                  <div className="mt-auto flex justify-end">
-                    <Button variant="default" className="w-full md:w-auto">
-                      Book Appointment
-                    </Button>
-                  </div>
-                </div>
-              </div>
+            <Link
+              href={href}
+              aria-label={`View ${provider.businessName}`}
+              className="w-fit shrink-0 rounded-md transition-opacity hover:opacity-80"
+            >
+              <ImageRender provider={provider} />
             </Link>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h3 className="text-base font-medium text-foreground">
+                  <Link
+                    href={href}
+                    className="rounded-sm underline-offset-2 transition-colors hover:text-primary hover:underline"
+                  >
+                    {provider.businessName}
+                  </Link>
+                </h3>
+                <span className="rounded-[5px] border border-border px-1.5 text-xs text-muted-foreground">
+                  {provider.serviceCategory}
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                {provider.description || "No description available."}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5" />
+                  Thessaloniki
+                </span>
+                <span className="flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" />
+                  09:00–18:00
+                </span>
+                <span className="flex items-center gap-1.5 font-medium text-success">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                  Available
+                </span>
+              </div>
+            </div>
+
+            <ButtonLink
+              href={href}
+              variant="primary"
+              size="sm"
+              className="w-full sm:w-auto"
+            >
+              Book
+            </ButtonLink>
           </div>
         );
       })}

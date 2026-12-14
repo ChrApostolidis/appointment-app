@@ -1,18 +1,23 @@
 "use client";
 
-import { categories } from "@/app/registerForms/data";
-import FilterSection from "./FitlerSection";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Check } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { categories } from "@/app/registerForms/data";
+import { Button, cx, Panel, PanelHeader } from "@/app/components/ui/ui";
+import FilterSection from "./FitlerSection";
 
 export default function Filters() {
   const searchParams = useSearchParams();
-  const selectedCategory = searchParams.get("serviceCategory");
+  const selected = searchParams.getAll("serviceCategory");
+  const selectedCategory = selected[0] ?? null;
   const router = useRouter();
   const pathname = usePathname();
 
   const createCategoryQuery = (categoryName: string) => {
     const params = new URLSearchParams(searchParams);
+    // A new filter changes the result set, so go back to the first page
+    params.delete("page");
 
     if (selectedCategory === categoryName) {
       params.delete("serviceCategory");
@@ -26,6 +31,7 @@ export default function Filters() {
   const removeParams = () => {
     const params = new URLSearchParams(searchParams);
     params.delete("serviceCategory");
+    params.delete("page");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
@@ -33,55 +39,41 @@ export default function Filters() {
   };
 
   return (
-    <div className="flex justify-center items-center lg:justify-start lg:items-start lg:ml-8">
-      <div className="w-64 bg-background p-5 rounded-2xl shadow-lg border border-border">
-        <div className="flex justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground ">Filters</h2>
-          {selectedCategory && (
-            <button
-              onClick={removeParams}
-              className="cursor-pointer text-foreground hover:text-primary"
-            >
+    <Panel className="lg:sticky lg:top-20 lg:w-60 lg:shrink-0">
+      <PanelHeader
+        title="Filters"
+        action={
+          selectedCategory && (
+            <Button variant="transparent" size="xs" onClick={removeParams}>
               Clear
-            </button>
-          )}
-        </div>
-
-        <FilterSection title="Proffesions" scrollable>
-          {categories.map((category) => (
+            </Button>
+          )
+        }
+      />
+      <FilterSection title="Professions" scrollable>
+        {categories.map((category) => {
+          const isSelected = selected.includes(category.name);
+          return (
             <Link
               key={category.id}
               scroll={false}
               href={createCategoryQuery(category.name)}
-              className={`mr-2 text-foreground block hover:text-primary rounded px-2 py-1 transition-colors ${
-                selectedCategory === category.name
-                  ? "bg-primary/50 font-medium"
-                  : ""
-              }`}
+              aria-current={isSelected ? "true" : undefined}
+              className={cx(
+                "flex h-8 w-full items-center gap-2 rounded-[5px] px-2 text-left text-sm transition-colors",
+                isSelected
+                  ? "bg-primary-muted font-medium text-primary"
+                  : "text-foreground hover:bg-surface-hover"
+              )}
             >
-              {category.name}
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                {isSelected && <Check className="h-4 w-4" />}
+              </span>
+              <span className="flex-1 truncate">{category.name}</span>
             </Link>
-          ))}
-        </FilterSection>
-
-        <FilterSection title="Gender">
-          <label className="block">
-            <input type="checkbox" className="mr-2 bg-foreground" /> Male
-          </label>
-          <label className="block">
-            <input type="checkbox" className="mr-2 bg-foreground" /> Female
-          </label>
-        </FilterSection>
-
-        <FilterSection title="Availability">
-          <label className="block">
-            <input type="checkbox" className="mr-2 bg-foreground" /> Available
-          </label>
-          <label className="block">
-            <input type="checkbox" className="mr-2 bg-foreground" /> Unavailable
-          </label>
-        </FilterSection>
-      </div>
-    </div>
+          );
+        })}
+      </FilterSection>
+    </Panel>
   );
 }
