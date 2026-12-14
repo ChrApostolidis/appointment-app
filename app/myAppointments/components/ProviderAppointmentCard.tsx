@@ -1,15 +1,15 @@
 "use client";
 
 import {
-  Briefcase,
-  Calendar,
+  AlertTriangle,
+  CalendarDays,
   CheckCircle,
-  Clock8,
-  Mail,
+  Clock,
   MapPin,
   XCircle,
 } from "lucide-react";
-import { Button } from "@/app/components/ui/ui";
+import { Avatar, Button, Panel, StatusLabel, type Status } from "@/app/components/ui/ui";
+import { useToast } from "@/app/components/ui/Toast";
 import {
   cancelBooking,
   confirmBooking,
@@ -22,21 +22,7 @@ type ProviderAppointmentCardProps = {
   bookings: ProviderBookings;
 };
 
-type BookingStatus = "Pending" | "Upcoming" | "Completed" | "Cancelled";
-
-const statusAccentMap: Record<BookingStatus, string> = {
-  Pending: "bg-yellow-400",
-  Upcoming: "bg-orange-400",
-  Completed: "bg-green-400",
-  Cancelled: "bg-red-400",
-};
-
-const statusPillMap: Record<BookingStatus, string> = {
-  Pending: "bg-yellow-400/15 text-yellow-600 dark:text-yellow-400",
-  Upcoming: "bg-orange-400/15 text-orange-600 dark:text-orange-400",
-  Completed: "bg-green-400/15 text-green-600 dark:text-green-400",
-  Cancelled: "bg-red-400/15 text-red-500 dark:text-red-400",
-};
+const KNOWN_STATUSES: readonly Status[] = ["Pending", "Upcoming", "Completed", "Cancelled"];
 
 export default function ProviderAppointmentCard({
   bookings,
@@ -46,180 +32,146 @@ export default function ProviderAppointmentCard({
   const [pendingAction, setPendingAction] = useState<
     "cancel" | "confirm" | null
   >(null);
+  const toast = useToast();
+
+  const serviceName = bookings.serviceName ?? "Basic Appointment";
 
   const handleCancel = () => {
     setPendingAction("cancel");
     startTransition(async () => {
-      await cancelBooking(bookings.appointmentId);
-      setPendingAction(null);
-      setIsOpen(false);
+      try {
+        await cancelBooking(bookings.appointmentId);
+        setIsOpen(false);
+      } catch (err) {
+        console.error("Error cancelling booking:", err);
+        toast({
+          variant: "danger",
+          title: "Could not cancel the booking",
+          description: "Please try again in a moment.",
+        });
+      } finally {
+        setPendingAction(null);
+      }
     });
   };
 
   const handleConfirm = () => {
     setPendingAction("confirm");
     startTransition(async () => {
-      await confirmBooking(bookings.appointmentId);
-      setPendingAction(null);
-      setIsOpen(false);
+      try {
+        await confirmBooking(bookings.appointmentId);
+        toast({
+          variant: "success",
+          title: "Booking confirmed",
+          description: `${bookings.name} on ${bookings.date} at ${bookings.startAt}.`,
+        });
+      } catch (err) {
+        console.error("Error confirming booking:", err);
+        toast({
+          variant: "danger",
+          title: "Could not confirm the booking",
+          description: "Please try again in a moment.",
+        });
+      } finally {
+        setPendingAction(null);
+      }
     });
   };
 
-  const status = bookings.status as BookingStatus;
-
-  const initials = bookings.name
-    .split(" ")
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const status = bookings.status as Status;
 
   return (
-    <div className="w-[90%] lg:max-w-xl lg:w-full mt-4 bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex">
-      {/* Status accent stripe */}
-      <div className={`w-1 shrink-0 ${statusAccentMap[status] ?? "bg-gray-400"}`} />
-
-      <div className="flex-1 p-5">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <span className="text-primary text-sm font-bold">{initials}</span>
-            </div>
-            <div className="min-w-0">
-              <p className="text-foreground font-semibold text-base leading-snug truncate">
-                {bookings.name}
-              </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <Mail size={12} className="text-muted-foreground shrink-0" />
-                <p className="text-muted-foreground text-sm truncate">
-                  {bookings.email}
-                </p>
-              </div>
-            </div>
+    <Panel className="p-4">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
+        <div className="flex min-w-0 items-center gap-3 md:w-1/3">
+          <Avatar name={bookings.name} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-foreground">
+              {bookings.name}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {serviceName}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {bookings.email}
+            </p>
           </div>
-          <span
-            className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full ${
-              statusPillMap[status] ?? "bg-gray-400/15 text-gray-600"
-            }`}
-          >
-            {bookings.status}
+        </div>
+
+        <div className="flex flex-1 flex-wrap gap-x-6 gap-y-1.5 text-sm text-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
+            {bookings.date}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
+            {bookings.startAt}&ndash;{bookings.endAt}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden />
+            Thessaloniki
           </span>
         </div>
 
-        {/* Service badge */}
-        <div className="inline-flex items-center gap-1.5 bg-second-background border border-border px-3 py-1 rounded-full mb-4">
-          <Briefcase size={12} className="text-primary shrink-0" />
-          <span className="text-foreground text-xs font-medium">
-            {bookings.serviceName ?? "Basic Appointment"}
-          </span>
-        </div>
-
-        {/* Divider */}
-        <div className="border-t border-border mb-4" />
-
-        {/* Info grid */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="flex flex-col items-center gap-1.5">
-            <div className="w-8 h-8 rounded-full bg-second-background flex items-center justify-center">
-              <Clock8 size={15} className="text-primary" />
-            </div>
-            <p className="text-foreground text-xs text-center leading-tight">
-              {bookings.startAt}-{bookings.endAt}
-            </p>
-          </div>
-          <div className="flex flex-col items-center gap-1.5">
-            <div className="w-8 h-8 rounded-full bg-second-background flex items-center justify-center">
-              <Calendar size={15} className="text-primary" />
-            </div>
-            <p className="text-foreground text-xs text-center leading-tight">
-              {bookings.date}
-            </p>
-          </div>
-          <div className="flex flex-col items-center gap-1.5">
-            <div className="w-8 h-8 rounded-full bg-second-background flex items-center justify-center">
-              <MapPin size={15} className="text-primary" />
-            </div>
-            <p className="text-foreground text-xs text-center leading-tight">
-              Thessaloniki
-            </p>
-          </div>
-        </div>
-
-        {/* Manage button for pending */}
-        {status === "Pending" && (
-          <div className="mt-5 pt-4 border-t border-border">
-            <Button
-              variant="primary"
-              onClick={() => setIsOpen(true)}
-              className="w-full"
-            >
-              Manage Booking
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Manage modal */}
-      {isOpen && (
-        <Modal
-          open={isOpen}
-          onClose={() => setIsOpen(false)}
-          title="Manage Booking"
-        >
-          <div>
-            {/* Client info */}
-            <div className="bg-second-background rounded-xl p-4 mb-5 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Client</span>
-                <span className="text-foreground font-medium">{bookings.name}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Email</span>
-                <span className="text-foreground font-medium">{bookings.email}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Date</span>
-                <span className="text-foreground font-medium">{bookings.date}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Time</span>
-                <span className="text-foreground font-medium">
-                  {bookings.startAt} – {bookings.endAt}
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Service</span>
-                <span className="text-foreground font-medium">
-                  {bookings.serviceName ?? "Basic Appointment"}
-                </span>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
+          {KNOWN_STATUSES.includes(status) ? (
+            <StatusLabel status={status} />
+          ) : (
+            <span className="text-sm font-medium text-muted-foreground">
+              {bookings.status}
+            </span>
+          )}
+          {status === "Pending" && (
+            <div className="flex items-center gap-2">
               <Button
                 variant="danger"
+                size="sm"
                 icon={XCircle}
                 disabled={isPending}
-                onClick={handleCancel}
-                className="flex-1"
+                onClick={() => setIsOpen(true)}
               >
-                {pendingAction === "cancel" && isPending ? "Cancelling..." : "Cancel"}
+                Cancel
               </Button>
               <Button
                 variant="primary"
+                size="sm"
                 icon={CheckCircle}
                 disabled={isPending}
                 onClick={handleConfirm}
-                className="flex-1"
               >
                 {pendingAction === "confirm" && isPending ? "Confirming..." : "Confirm"}
               </Button>
             </div>
+          )}
+        </div>
+      </div>
+
+      <Modal
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        size="sm"
+        title="Cancel this booking?"
+        footer={
+          <Button
+            variant="danger"
+            disabled={isPending}
+            onClick={handleCancel}
+          >
+            {pendingAction === "cancel" && isPending ? "Cancelling..." : "Yes, cancel"}
+          </Button>
+        }
+      >
+        <div className="flex gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-sunken text-danger">
+            <AlertTriangle className="h-4 w-4" aria-hidden />
           </div>
-        </Modal>
-      )}
-    </div>
+          <p className="text-sm text-muted-foreground">
+            {serviceName} with{" "}
+            <span className="text-foreground">{bookings.name}</span> on{" "}
+            {bookings.date} at {bookings.startAt}. This can&apos;t be undone.
+          </p>
+        </div>
+      </Modal>
+    </Panel>
   );
 }
