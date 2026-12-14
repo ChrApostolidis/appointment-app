@@ -1,0 +1,180 @@
+/* FullCalendar look for /calendar only. Everything is scoped under .app-calendar. */
+
+.app-calendar {
+  --fc-small-font-size: 0.75rem;
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+/* Toolbar */
+.app-calendar .fc-toolbar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.app-calendar .fc-toolbar-title {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.app-calendar .fc-button {
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-transform: capitalize;
+  box-shadow: 0 2px 0 0 var(--button-lip);
+  transition: background-color 120ms, color 120ms;
+}
+.app-calendar .fc-button:hover {
+  color: var(--foreground);
+}
+.app-calendar .fc-button:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+}
+.app-calendar .fc-button-primary:not(:disabled).fc-button-active,
+.app-calendar .fc-button-primary:not(:disabled):active {
+  color: var(--primary-foreground);
+  box-shadow: 0 2px 0 0 var(--primary-lip);
+}
+.app-calendar .fc-button:focus-visible,
+.app-calendar .fc-button-primary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.app-calendar .fc-button-group > .fc-button {
+  border-radius: 0;
+}
+.app-calendar .fc-button-group > .fc-button:first-child {
+  border-radius: 0.375rem 0 0 0.375rem;
+}
+.app-calendar .fc-button-group > .fc-button:last-child {
+  border-radius: 0 0.375rem 0.375rem 0;
+}
+
+/* Grid */
+.app-calendar .fc-theme-standard .fc-scrollgrid,
+.app-calendar .fc-theme-standard td,
+.app-calendar .fc-theme-standard th {
+  border-color: var(--border);
+}
+.app-calendar .fc-scrollgrid {
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+.app-calendar .fc-col-header-cell {
+  background: var(--surface-sunken);
+}
+.app-calendar .fc-col-header-cell-cushion {
+  padding: 0.5rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.app-calendar .fc-timegrid-slot-label-cushion,
+.app-calendar .fc-timegrid-axis-cushion {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+.app-calendar .fc-timegrid-slot-minor {
+  border-top-color: var(--border-muted);
+}
+.app-calendar .fc-daygrid-day-number {
+  padding: 0.375rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.app-calendar .fc-day-today {
+  background: var(--primary-muted);
+}
+.app-calendar .fc-day-today .fc-daygrid-day-number,
+.app-calendar .fc-day-today .fc-col-header-cell-cushion {
+  color: var(--primary);
+  font-weight: 600;
+}
+.app-calendar .fc-col-header-cell.fc-day-today {
+  background: var(--surface-sunken);
+}
+.app-calendar .fc-more-link {
+  color: var(--primary);
+  font-weight: 500;
+}
+
+/* Events: flat block with a 3px status stripe on the left */
+.app-calendar .fc-event.app-event {
+  border: 0;
+  border-left: 3px solid var(--event-color, var(--primary));
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--event-color, var(--primary)) 16%, var(--surface));
+  color: var(--foreground);
+  box-shadow: none;
+  margin: 1px 2px;
+}
+.app-calendar .fc-event.app-event:hover {
+  background: color-mix(in srgb, var(--event-color, var(--primary)) 26%, var(--surface));
+}
+.app-calendar .fc-event.app-event:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.app-calendar .app-event-pending { --event-color: var(--warning); }
+.app-calendar .app-event-upcoming { --event-color: var(--info); }
+.app-calendar .app-event-completed { --event-color: var(--success); }
+/* Cancelled bookings were never drawn on this calendar; keep them hidden */
+.app-calendar .app-event-cancelled {
+  --event-color: var(--danger);
+  display: none;
+}
+.app-calendar .app-event-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0.125rem 0.375rem;
+  overflow: hidden;
+}
+.app-calendar .app-event-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-calendar .app-event-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+}
+.app-calendar .app-event-status {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--event-color);
+}
+.app-calendar .fc-timegrid-now-indicator-line {
+  border-color: var(--danger);
+}
+
+/* Narrow screens: stack the toolbar so it does not overflow */
+@media (max-width: 640px) {
+  .app-calendar .fc-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .app-calendar .fc-toolbar-chunk {
+    display: flex;
+    justify-content: center;
+  }
+  .app-calendar .fc-toolbar-chunk:empty {
+    display: none;
+  }
+}

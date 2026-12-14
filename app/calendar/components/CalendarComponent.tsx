@@ -5,6 +5,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import { EventInput } from "@fullcalendar/core";
 import { useEffect, useRef, useState } from "react";
+import "../calendar.css";
 
 type Props = {
   events: EventInput[];
@@ -18,15 +19,10 @@ export default function CalendarComponent({ events }: Props) {
 
   type BookingStatus = "Pending" | "Upcoming" | "Completed" | "Cancelled";
 
-  const statusColorMap: Record<BookingStatus, string> = {
-    Pending: "bg-yellow-400",
-    Upcoming: "bg-orange-400",
-    Completed: "bg-green-400",
-    Cancelled: "bg-red-400",
-  };
-
   useEffect(() => {
     if (window.innerWidth < 768) {
+      // initialView only applies on mount, so switch the live calendar too.
+      fullCalendarRef.current?.getApi().changeView("timeGridDay");
       setView("timeGridDay");
     }
   }, []);
@@ -41,6 +37,7 @@ export default function CalendarComponent({ events }: Props) {
   };
 
   return (
+    <div className="app-calendar">
     <FullCalendar
       ref={fullCalendarRef}
       plugins={[dayGridPlugin, timeGridPlugin]}
@@ -78,26 +75,25 @@ export default function CalendarComponent({ events }: Props) {
       editable={false}
       selectable={false}
       height="auto"
+      eventClassNames={({ event }) => [
+        "app-event",
+        `app-event-${String(event.extendedProps.status ?? "").toLowerCase()}`,
+      ]}
       eventContent={({ event }) => {
         if (event.extendedProps.status === "Cancelled") return null;
         const status = event.extendedProps.status as BookingStatus;
         return (
-          <div
-            className={`text-black group flex w-full flex-col gap-1 rounded-lg border border-white/20 px-2 py-1 shadow-sm transition hover:scale-[1.01] ${
-              statusColorMap[status] || "bg-slate-500"
-            }`}
-          >
-            <p className="text-xs font-semibold leading-tight">{event.title}</p>
-            <p className="text-[11px] font-medium tracking-tight opacity-90">
+          <div className="app-event-body">
+            <p className="app-event-title">{event.title}</p>
+            <p className="app-event-time">
               {formatTime(event.start)}
-              {event.end ? ` – ${formatTime(event.end)}` : ""}
+              {event.end ? `\u2013${formatTime(event.end)}` : ""}
             </p>
-            <span className="px-2 text-[10px] font-semibold uppercase">
-              {status}
-            </span>
+            <p className="app-event-status">{status}</p>
           </div>
         );
       }}
     />
+    </div>
   );
 }

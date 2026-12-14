@@ -16,6 +16,7 @@ export type DashboardStats = {
     appointmentId: string;
     customerName: string;
     startAt: string;
+    endAt: string;
     date: string;
     status: string;
     serviceName: string | null;
@@ -42,6 +43,7 @@ export async function getDashboardStats(
         appointmentId: appoinmentsTable.id,
         customerName: UserTable.name,
         startAt: appoinmentsTable.startAt,
+        endAt: appoinmentsTable.endAt,
         status: appoinmentsTable.status,
         serviceName: appoinmentsTable.serviceName,
       })
@@ -70,6 +72,7 @@ export async function getDashboardStats(
     appointmentId: a.appointmentId,
     customerName: a.customerName,
     startAt: formatTime(a.startAt),
+    endAt: formatTime(a.endAt),
     date: new Date(a.startAt).toLocaleDateString(),
     status: a.status,
     serviceName: a.serviceName,
