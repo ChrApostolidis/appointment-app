@@ -7,13 +7,14 @@ import {
   singleProvider,
 } from "../actions/actions";
 import { getCurrentUser } from "@/auth/currentUser";
-import { FaArrowLeft } from "react-icons/fa6";
-import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import MainProfileSection from "./components/MainProfileSection";
 import ServiceSection from "./components/ServicesSection";
 import ProviderNotFound from "./components/ProviderNotFound";
 import { getProviderWorkingHoursById } from "@/app/profile/actions/profileActions";
 import { getProviderServices } from "@/app/providerServices/actions/serviceActions";
+import { PageContainer } from "@/app/components/ui/PageContainer";
+import { ButtonLink } from "@/app/components/ui/ui";
 
 export default async function ProviderProfilePage({
   params,
@@ -41,26 +42,19 @@ export default async function ProviderProfilePage({
 
   const services = await getProviderServices(id, true);
 
-  if (!provider?.logoUrl) {
-    return "Provider not found";
-  }
-
   return (
     <div className="min-h-screen bg-background">
       <Header user={currentUser} />
-      <div className="flex items-center gap-2 text-foreground hover:text-primary text-2xl mt-2 ml-4 lg:text-3xl">
-        <Link href="/book">
-          <FaArrowLeft />
-        </Link>
-      </div>
+      <PageContainer>
+        <div className="mb-4">
+          <ButtonLink href="/book" variant="transparent" size="sm">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to providers
+          </ButtonLink>
+        </div>
 
-      <div className="flex justify-center items-center mt-3">
-        <h3 className="text-2xl lg:text-3xl">Provider Profile</h3>
-      </div>
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        {provider ? (
-          <>
+        {provider?.logoUrl ? (
+          <div className="space-y-4">
             <MainProfileSection
               provider={provider}
               nextAvailableSlot={nextAvailableSlot}
@@ -76,12 +70,13 @@ export default async function ProviderProfilePage({
               providerId={id}
               userRole={currentUser.role}
               currentUserId={currentUser.id}
+              services={services}
             />
-          </>
+          </div>
         ) : (
           <ProviderNotFound />
         )}
-      </div>
+      </PageContainer>
     </div>
   );
 }

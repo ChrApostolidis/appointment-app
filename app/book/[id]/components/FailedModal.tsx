@@ -1,6 +1,6 @@
+import { RotateCcw, X } from "lucide-react";
 import { Modal } from "@/app/components/ui/Modal";
 import { Button } from "@/app/components/ui/ui";
-import { XCircle } from "lucide-react";
 
 type FailedModalProps = {
   isOpen: boolean;
@@ -9,26 +9,20 @@ type FailedModalProps = {
 
 export default function FailedModal({ isOpen, onClose }: FailedModalProps) {
   return (
-    <Modal open={isOpen} onClose={onClose} aria-label="Booking failed" size="sm">
-      <div className="flex flex-col items-center gap-6 text-center py-6 px-4">
-        <div className="rounded-full bg-primary/10 p-6">
-          <XCircle className="text-danger" size={72} />
+    <Modal open={isOpen} onClose={onClose} size="sm" title="Booking failed">
+      <div className="flex flex-col items-center py-2 text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-danger/30 bg-danger/10 text-danger">
+          <X className="h-6 w-6" strokeWidth={2.5} />
         </div>
-        <div className="space-y-2">
-          <p className="text-sm uppercase tracking-widest text-primary/70">
-            Booking Failed
-          </p>
-          <p className="text-2xl font-semibold text-foreground">We are sorry for that</p>
-          <h4 className="text-2xl font-semibold text-foreground">
-            Your appointment could not be booked
-          </h4>
-          <p className="text-muted-foreground">
-            Please try booking your appointment again later. If the issue persists, contact support for assistance.
-          </p>
+        <p className="text-sm font-medium text-foreground">Your appointment could not be booked</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Please try again later. If the issue persists, contact support for assistance.
+        </p>
+        <div className="mt-5">
+          <Button variant="primary" icon={RotateCcw} onClick={onClose} data-autofocus>
+            Try again
+          </Button>
         </div>
-        <Button variant="primary" className="w-full" onClick={onClose}>
-          Continue
-        </Button>
       </div>
     </Modal>
   );

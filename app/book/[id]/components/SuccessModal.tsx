@@ -1,6 +1,6 @@
+import { Check } from "lucide-react";
 import { Modal } from "@/app/components/ui/Modal";
 import { Button } from "@/app/components/ui/ui";
-import { Briefcase, CalendarDays, CheckCircle, Clock } from "lucide-react";
 import { singleProvider } from "../../actions/actions";
 import { AppointmentSlot } from "./ConfirmBookingSection";
 import { formatTime } from "../../utils/helper";
@@ -20,86 +20,42 @@ export default function SuccessModal({
   date,
   selectedTime,
 }: SuccessModalProps) {
-  if (!date || !selectedTime)
-  {
+  if (!date || !selectedTime) {
     throw new Error("Date or selected time is undefined");
   }
 
+  const rows: [string, string][] = [
+    ["Provider", provider.businessName],
+    ["Service", provider.serviceCategory],
+    ["Date", date.toLocaleDateString("en-GB")],
+    ["Time", `${formatTime(selectedTime.startAt)}–${formatTime(selectedTime.endAt)}`],
+  ];
+
   return (
-    <Modal open={isOpen} onClose={onClose} aria-label="Booking confirmed" size="sm">
-      <div className="flex flex-col items-center gap-4 text-center py-2 px-4">
-        <div className="rounded-full bg-primary/10 p-4">
-          <CheckCircle className="text-success" size={64} />
+    <Modal open={isOpen} onClose={onClose} size="sm" title="You're booked">
+      <div className="flex flex-col items-center py-2 text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-success/30 bg-success/10 text-success">
+          <Check className="h-6 w-6" strokeWidth={2.5} />
         </div>
-        <div className="space-y-2">
-          <p className="text-sm uppercase tracking-widest text-primary/70">
-            Booking Confirmed
-          </p>
-          <h4 className="text-2xl font-semibold text-foreground">
-            Your appointment is locked in
-          </h4>
-          <p className="text-muted-foreground max-w-sm">
-            We&apos;ve emailed the details to you. You can review or reschedule
-            anytime from your profile page.
-          </p>
+        <p className="text-sm text-muted-foreground">
+          We sent the details to your email. You can review or reschedule anytime from your appointments.
+        </p>
+        <dl className="mt-4 w-full overflow-hidden rounded-md border border-border text-left">
+          {rows.map(([k, v]) => (
+            <div
+              key={k}
+              className="flex justify-between gap-4 border-b border-border-muted px-3 py-2 text-sm last:border-b-0"
+            >
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="text-right font-medium text-foreground">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-5">
+          <Button variant="primary" onClick={onClose} data-autofocus>
+            Continue
+          </Button>
         </div>
-        <div className="w-full rounded-2xl border border-border bg-background/60 p-4 text-sm">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex gap-2">
-                <div className="rounded-full bg-primary/10 p-2 text-primary">
-                  <CalendarDays size={18} />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Company Name
-                  </p>
-                  <p className="font-medium text-foreground">
-                    {provider.businessName}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex gap-2">
-                <div className="rounded-full bg-primary/10 p-2 text-primary">
-                  <Briefcase size={18} />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Service
-                  </p>
-                  <p className="font-medium text-foreground">
-                    {provider.serviceCategory}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="rounded-full bg-primary/10 p-2 text-primary">
-                <Clock size={18} />
-              </div>
-              <div className="text-left">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                  Date &amp; Time
-                </p>
-                <div className="space-y-1 lg:flex lg:gap-4 lg:space-y-0">
-                  <p className="font-medium text-foreground">
-                    {date?.toLocaleDateString("en-GB")}
-                  </p>
-                  <p className="font-medium text-foreground">
-                    {selectedTime
-                      ? `${formatTime(selectedTime.startAt)}–${formatTime(selectedTime.endAt)}`
-                      : ""}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <Button variant="primary" className="w-full" onClick={onClose}>
-          Continue
-        </Button>
       </div>
     </Modal>
   );

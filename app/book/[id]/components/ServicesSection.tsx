@@ -1,21 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import { MessageSquare } from "lucide-react";
 import { singleProvider } from "../../actions/actions";
-import { Button } from "@/app/components/ui/ui";
+import { Button, Panel, PanelHeader } from "@/app/components/ui/ui";
+import { Alert } from "@/app/components/ui/extra";
 import { startConversation } from "@/app/messages/actions/actions";
 import { openMessagesPanel } from "@/app/messages/events";
+import { Service } from "@/drizzle/schema";
 
 export default function ServiceSection({
   provider,
   providerId,
   userRole,
   currentUserId,
+  services = [],
 }: {
   provider: singleProvider;
   providerId: string;
   userRole: string;
   currentUserId: string;
+  services?: Service[];
 }) {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,33 +44,48 @@ export default function ServiceSection({
   };
 
   return (
-    <div className="mt-8 rounded-2xl border border-slate-700/50 bg-background shadow-xl backdrop-blur-sm p-6 md:p-8">
-      <div className="mb-4">
-        <div className="h-1 w-12 bg-primary rounded-full mb-4" />
-        <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
-          About Our Services
-        </h2>
-      </div>
-      <p className="text-base leading-relaxed text-foreground mb-8">
-        {provider.description}
-      </p>
-      {canMessage && (
-        <>
-          <Button
-            variant="default"
-            className="w-full sm:w-auto"
-            onClick={handleMessage}
-            disabled={isPending}
-          >
-            {isPending ? "Opening chat…" : "Message Provider"}
-          </Button>
+    <>
+      <Panel>
+        <PanelHeader
+          title="About"
+          action={
+            canMessage && (
+              <Button size="sm" icon={MessageSquare} onClick={handleMessage} disabled={isPending}>
+                {isPending ? "Opening chat…" : "Message Provider"}
+              </Button>
+            )
+          }
+        />
+        <div className="px-4 py-4">
+          <p className="text-sm leading-relaxed whitespace-pre-line text-foreground">
+            {provider.description || "This provider has not added a description yet."}
+          </p>
           {error && (
-            <p role="alert" className="mt-3 text-sm text-red-500">
-              {error}
-            </p>
+            <div role="alert" className="mt-4">
+              <Alert variant="danger">{error}</Alert>
+            </div>
           )}
-        </>
+        </div>
+      </Panel>
+
+      {services.length > 0 && (
+        <Panel>
+          <PanelHeader title="Services" />
+          <ul className="divide-y divide-border-muted">
+            {services.map((s) => (
+              <li key={s.id} className="flex items-center gap-4 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground">{s.name}</p>
+                  {s.description && (
+                    <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>
+                  )}
+                </div>
+                <span className="text-sm font-medium text-foreground">${s.price}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
-    </div>
+    </>
   );
 }

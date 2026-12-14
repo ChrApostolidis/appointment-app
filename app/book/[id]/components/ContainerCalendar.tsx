@@ -110,7 +110,7 @@ export default function ContainerCalendar({
     .map(([day]) => weekdayIndex(day)); // convert day names to (0-6) to pass to the calendar
 
   return (
-    <div className="flex justify-center items-center">
+    <div className="flex items-center justify-center rounded-md border border-border bg-surface">
       <Calendar
         mode="single"
         selected={date}
@@ -122,7 +122,7 @@ export default function ContainerCalendar({
         }}
         disabled={[{ before: today }, { dayOfWeek: disabledDays }, ...closedDateObjects]}
         required={false}
-        className="rounded-md border shadow-sm bg-background text-foreground"
+        className="bg-transparent text-foreground"
         captionLayout="dropdown"
       />
     </div>

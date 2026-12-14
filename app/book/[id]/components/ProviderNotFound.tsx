@@ -1,14 +1,21 @@
+"use client";
+
+import { SearchX } from "lucide-react";
+import { ButtonLink, EmptyState, Panel } from "@/app/components/ui/ui";
+
 export default function ProviderNotFound() {
-    return (
-         <div className="flex justify-center items-center min-h-[50vh]">
-            <div className="text-center">
-              <p className="text-2xl font-semibold text-foreground">
-                Provider Not Found
-              </p>
-              <p className="text-sm text-foreground mt-2">
-                The provider you&apos;re looking for doesn&apos;t exist.
-              </p>
-            </div>
-          </div>
-    )
+  return (
+    <Panel>
+      <EmptyState
+        icon={SearchX}
+        title="Provider not found"
+        text="The provider you're looking for doesn't exist."
+        action={
+          <ButtonLink href="/book" variant="primary">
+            Back to providers
+          </ButtonLink>
+        }
+      />
+    </Panel>
+  );
 }

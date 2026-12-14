@@ -1,5 +1,8 @@
+import { CalendarDays } from "lucide-react";
 import { formatTime } from "../../utils/helper";
 import { AppointmentSlot } from "./ConfirmBookingSection";
+import { Spinner } from "@/app/components/ui/extra";
+import { cx } from "@/app/components/ui/ui";
 
 export type AppoinementProps = {
   selectedTime: AppointmentSlot | undefined;
@@ -9,6 +12,7 @@ export type AppoinementProps = {
   setIsDisabled: (disabled: boolean) => void;
 };
 
+/** Time slot grid (S2): one button per free slot, selected = accent border and tinted fill. */
 export default function Appoinements({
   selectedTime,
   setSelectedTime,
@@ -16,47 +20,61 @@ export default function Appoinements({
   isLoading,
   setIsDisabled,
 }: AppoinementProps) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+        <Spinner size={16} />
+        Loading available times…
+      </div>
+    );
+  }
+
+  if (!availableAppointments) {
+    return (
+      <div className="flex items-center gap-2 rounded-md border border-dashed border-border px-3 py-6 text-sm text-muted-foreground">
+        <CalendarDays className="h-4 w-4 shrink-0" />
+        Pick a date to see available times.
+      </div>
+    );
+  }
+
+  if (availableAppointments.length === 0) {
+    return (
+      <div className="rounded-md border border-dashed border-border px-3 py-6 text-sm text-muted-foreground">
+        No free times on this day. Try another date.
+      </div>
+    );
+  }
 
   return (
-    <>
-      {isLoading ? (
-        <div className="flex justify-center items-center text-lg">
-          Loading available appointments...
-        </div>
-      ) : (
-        <div className="w-full">
-          {availableAppointments ? (
-            <div className="grid grid-cols-2 gap-2 max-h-[280px] overflow-y-auto pr-1">
-              {availableAppointments.map((slot) => {
-                const start = new Date(slot.startAt);
-                const end = new Date(slot.endAt);
-                return (
-                  <div
-                    key={slot.startAt.toString()}
-                    onClick={() => {
-                      setSelectedTime(slot);
-                      setIsDisabled(false);
-                    }}
-                    className={`${
-                      selectedTime?.startAt === slot.startAt
-                        ? "bg-primary text-black"
-                        : "bg-background text-foreground"
-                    } px-2 py-1.5 rounded-lg hover:bg-primary hover:text-black cursor-pointer border border-border text-center`}
-                  >
-                    <div className="flex justify-center">
-                      <button type="button">{formatTime(start)}</button>
-                      {" - "}
-                      <button type="button">{formatTime(end)}</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div>Please select a date to see available appointments.</div>
-          )}
-        </div>
-      )}
-    </>
+    <div
+      role="group"
+      aria-label="Available times"
+      className="grid max-h-[280px] grid-cols-2 gap-1.5 overflow-y-auto p-0.5 sm:grid-cols-3"
+    >
+      {availableAppointments.map((slot) => {
+        const selected = String(selectedTime?.startAt) === String(slot.startAt);
+        return (
+          <button
+            type="button"
+            key={slot.startAt.toString()}
+            aria-pressed={selected}
+            onClick={() => {
+              setSelectedTime(slot);
+              setIsDisabled(false);
+            }}
+            className={cx(
+              "h-9 cursor-pointer rounded-md border text-sm font-medium transition-[border-color,background-color,transform] duration-150",
+              "outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              selected
+                ? "border-primary bg-primary-muted text-primary"
+                : "border-border bg-surface hover:-translate-y-px hover:border-primary/50"
+            )}
+          >
+            {formatTime(slot.startAt)}–{formatTime(slot.endAt)}
+          </button>
+        );
+      })}
+    </div>
   );
 }

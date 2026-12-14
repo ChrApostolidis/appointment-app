@@ -1,12 +1,12 @@
 "use server";
 
+import Image from "next/image";
+import { CalendarClock, MapPin } from "lucide-react";
 import { singleProvider } from "../../actions/actions";
-import { FaLocationDot } from "react-icons/fa6";
-import RatingStars from "../../components/RatingStars";
-import ImageRender from "../../components/ImageRender";
 import ButtonSection from "./ConfirmBookingSection";
 import { WorkingHours } from "@/app/profile/data/hoursData";
 import { Service } from "@/drizzle/schema";
+import { Avatar, Panel } from "@/app/components/ui/ui";
 
 type MainProfileSectionProps = {
   provider: singleProvider;
@@ -42,65 +42,55 @@ export default async function MainProfileSection({
     : null;
 
   return (
-    <div className="mt-8 overflow-hidden rounded-2xl border border-slate-700/50 bg-background shadow-xl backdrop-blur-sm">
-      <div className="flex flex-col">
-        <div className="relative w-full h-96 bg-slate-800/50 shrink-0">
-          <ImageRender className="h-full w-full" provider={provider} />
+    <Panel>
+      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:p-6">
+        <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-md border border-border bg-surface-sunken sm:h-32 sm:w-32">
+          {provider.logoUrl ? (
+            <Image
+              src={provider.logoUrl}
+              alt={`${provider.businessName} logo`}
+              fill
+              className="object-cover"
+              sizes="128px"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <Avatar name={provider.businessName} size="lg" />
+            </div>
+          )}
         </div>
 
-        <div className="flex-1 p-6 md:p-8 flex flex-col">
-          <div className="flex-1">
-            <div className="flex justify-between">
-              <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground mb-2">
-                {provider.businessName}
-              </h1>
-              <p className="text-2xl text-foreground mb-6">
-                {provider.serviceCategory}
-              </p>
-            </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-medium text-foreground">{provider.businessName}</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">{provider.serviceCategory}</p>
 
-            <div className="flex items-center gap-2 mb-8">
-              <RatingStars value={4} />
-              <span className="text-md font-medium text-foreground mt-0.5">
-                4.0
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <MapPin className="h-4 w-4" />
+              Thessaloniki, Greece
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CalendarClock className="h-4 w-4" />
+              <span>Next available:</span>
+              <span className={formattedNextSlot ? "font-medium text-success" : "text-muted-foreground"}>
+                {formattedNextSlot ?? "No available slots"}
               </span>
-            </div>
-
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800/50">
-                <FaLocationDot className="text-primary" size={16} />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">Location</p>
-                <p className="text-xs text-foreground">Thessaloniki, Greece</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 p-4 rounded-lg bg-background border border-slate-700/50">
-              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-green-500/10">
-                <span className="w-2 h-2 rounded-full bg-green-400" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  Next Available
-                </p>
-                <p className="text-xs text-green-400">
-                  {formattedNextSlot ?? "No available slots"}
-                </p>
-              </div>
-            </div>
+            </span>
           </div>
-          <ButtonSection
-            provider={provider}
-            userId={userId}
-            providerId={providerId}
-            workingHours={workingHours}
-            services={services}
-            initialDate={initialDate}
-            autoOpen={autoOpen}
-          />
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <ButtonSection
+              provider={provider}
+              userId={userId}
+              providerId={providerId}
+              workingHours={workingHours}
+              services={services}
+              initialDate={initialDate}
+              autoOpen={autoOpen}
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }
