@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/app/components/ui/ui";
 
@@ -29,6 +29,13 @@ export default function MessageComposer({
       MAX_TEXTAREA_HEIGHT,
     )}px`;
   }, [text]);
+
+  // Focus on open, but only with a fine pointer so phones don't pop the keyboard
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) {
+      textareaRef.current?.focus();
+    }
+  }, []);
 
   const trimmed = text.trim();
   const canSend = trimmed.length > 0 && !sending;
