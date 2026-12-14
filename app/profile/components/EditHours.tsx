@@ -1,12 +1,13 @@
 "use client";
 import { dayNames, orderedDayNames, WorkingHours } from "../data/hoursData";
-import { Button, Toggle } from "@/app/components/ui/ui";
+import { Button, cx, Toggle } from "@/app/components/ui/ui";
 import { Dropdown } from "@/app/components/ui/Menu";
+import { useToast } from "@/app/components/ui/Toast";
 import { updateProviderWorkingHours } from "../actions/profileActions";
 import { timeOptions } from "../utils/helper";
 
 type EditHoursProps = {
-  setWorkingHours: React.Dispatch<React.SetStateAction<WorkingHours>>;
+  setWorkingHours: (hours: WorkingHours) => void;
   tempHours: WorkingHours;
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setTempHours: React.Dispatch<React.SetStateAction<WorkingHours>>;
@@ -18,9 +19,12 @@ export default function EditHours({
   setIsModalOpen,
   setTempHours,
 }: EditHoursProps) {
+  const toast = useToast();
+
   const handleSave = async () => {
     try {
       await updateProviderWorkingHours(tempHours);
+      toast({ variant: "success", title: "Working hours saved" });
     } catch (error) {
       console.error("Failed to update working hours:", error);
     }
@@ -55,48 +59,55 @@ export default function EditHours({
 
   return (
     <>
-      {orderedDayNames.map((day) => (
-        <div
-          key={day}
-          className="lg:p-3 mb-2 flex items-center justify-between rounded-lg bg-muted/50 border border-border"
-        >
-          <div className="flex flex-col gap-1 lg:gap-4 lg:flex-row">
-            <span className="font-medium text-sm text-foreground lg:text-xl">
-              {dayNames[day]}
-            </span>
+      <div className="overflow-hidden rounded-md border border-border">
+        {orderedDayNames.map((day) => (
+          <div
+            key={day}
+            className="flex flex-wrap items-center gap-3 border-b border-border-muted px-3 py-2.5 last:border-b-0"
+          >
             <Toggle
               checked={tempHours[day].enabled}
               onChange={() => toggleDay(day)}
               label={`Open on ${dayNames[day]}`}
             />
+            <span
+              className={cx(
+                "w-24 text-sm font-medium",
+                tempHours[day].enabled ? "text-foreground" : "text-muted-foreground"
+              )}
+            >
+              {dayNames[day]}
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              {tempHours[day].enabled === false ? (
+                <span className="text-sm text-muted-foreground">Closed</span>
+              ) : (
+                <>
+                  <Dropdown
+                    size="xs"
+                    value={tempHours[day].start}
+                    onChange={(v) => setTime(day, "start", v)}
+                    options={options}
+                    aria-label={`${dayNames[day]} opening time`}
+                  />
+                  <span className="text-muted-foreground">–</span>
+                  <Dropdown
+                    size="xs"
+                    align="right"
+                    value={tempHours[day].end}
+                    onChange={(v) => setTime(day, "end", v)}
+                    options={options}
+                    aria-label={`${dayNames[day]} closing time`}
+                  />
+                </>
+              )}
+            </div>
           </div>
-          <div className="flex gap-1">
-            {tempHours[day].enabled === false ? (
-              <span className="text-sm text-foreground lg:text-lg">Closed</span>
-            ) : (
-              <>
-                <Dropdown
-                  value={tempHours[day].start}
-                  onChange={(v) => setTime(day, "start", v)}
-                  options={options}
-                  size="md"
-                  aria-label={`${dayNames[day]} opening time`}
-                />
-                <Dropdown
-                  value={tempHours[day].end}
-                  onChange={(v) => setTime(day, "end", v)}
-                  options={options}
-                  size="md"
-                  aria-label={`${dayNames[day]} closing time`}
-                />
-              </>
-            )}
-          </div>
-        </div>
-      ))}
-      <div className="flex justify-center items-center mt-5 lg:px-10">
-        <Button variant="primary" onClick={() => handleSave()} className="w-full">
-          Save Changes
+        ))}
+      </div>
+      <div className="mt-4 flex justify-end">
+        <Button variant="primary" onClick={() => handleSave()}>
+          Save changes
         </Button>
       </div>
     </>

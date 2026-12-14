@@ -1,13 +1,20 @@
 "use client";
 
 import { useState, useTransition } from "react";
-
-import Header from "@/app/components/Header";
-import { Edit, Calendar, Mail, MapPin } from "lucide-react";
-import { Button } from "@/app/components/ui/ui";
+import { Pencil } from "lucide-react";
+import {
+  Avatar,
+  Button,
+  Input,
+  Panel,
+  PanelHeader,
+  PanelRow,
+} from "@/app/components/ui/ui";
+import { Field, Alert } from "@/app/components/ui/extra";
 import { notFound } from "next/navigation";
 import { userType } from "@/app/registerForms/components/LockedRegisterForm";
 import { Modal } from "@/app/components/ui/Modal";
+import { useToast } from "@/app/components/ui/Toast";
 import { updateCustomerProfile } from "../actions/profileActions";
 
 type CustomerProfileProps = {
@@ -24,9 +31,9 @@ export default function CustomerProfile({
   customer,
   currentUser,
 }: CustomerProfileProps) {
+  const toast = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pendingAction, setPendingAction] = useState<"confirm" | null>(null);
   const [isPending, startTransition] = useTransition();
 
   if (!customer) return notFound();
@@ -34,7 +41,6 @@ export default function CustomerProfile({
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setPendingAction("confirm");
     const formData = new FormData(e.currentTarget);
     const rawName = (formData.get("name") as string).trim();
     const rawEmail = (formData.get("email") as string).trim();
@@ -64,151 +70,98 @@ export default function CustomerProfile({
         } else {
           setIsOpen(false);
           setError(null);
+          toast({ variant: "success", title: "Profile updated" });
         }
       });
     });
   };
 
   return (
-    <>
-      <Header user={currentUser} />
-      <div className="min-h-screen bg-background py-8">
-        <div className="container max-w-4xl mx-auto px-4 py-12">
-          <div className="shadow-card overflow-hidden animate-fade-in border-2 border-slate-700/50 rounded-xl">
-            {/* Banner */}
-            <div className="h-32 bg-primary rounded-t-md" />
+    <Panel>
+      <PanelHeader
+        title="Profile"
+        action={
+          <Button
+            size="xs"
+            icon={Pencil}
+            onClick={() => {
+              setIsOpen(true);
+              setError(null);
+            }}
+          >
+            Edit profile
+          </Button>
+        }
+      />
+      <PanelRow label="Photo">
+        <Avatar name={customer.name} size="lg" />
+      </PanelRow>
+      <PanelRow label="Full name">
+        <span className="text-sm text-foreground md:text-right">
+          {customer.name ?? "Customer Name"}
+        </span>
+      </PanelRow>
+      <PanelRow label="Email">
+        <span className="text-sm text-foreground break-all md:text-right">
+          {customer.email ?? "Customer Email"}
+        </span>
+      </PanelRow>
+      <PanelRow label="Location">
+        <span className="text-sm text-foreground md:text-right">
+          Thessaloniki
+        </span>
+      </PanelRow>
+      <PanelRow label="Member since">
+        <span className="text-sm text-foreground md:text-right">
+          {new Date(customer.createdAt).getFullYear()}
+        </span>
+      </PanelRow>
 
-            {/* Profile Content */}
-            <div className="px-6 pb-6 -mt-16">
-              {/* Avatar + Edit Button */}
-              <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start mb-6">
-                {/* Avatar */}
-                <div className="w-32 h-32 rounded-full mx-auto border-2 border-slate-700/50 overflow-hidden shadow-soft lg:mx-0 flex items-center justify-center bg-muted">
-                  <span className="text-4xl font-semibold text-muted-foreground">
-                    {customer.name
-                      .split(" ")
-                      .map((w) => w[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase()}
-                  </span>
-                </div>
-
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setIsOpen(true);
-                    setError(null);
-                  }}
-                  className="mt-4 lg:mt-20"
-                >
-                  <div className="flex justify-center items-center gap-2">
-                    Edit Profile
-                    <Edit className="w-5 h-5" />
-                  </div>
-                </Button>
-                <Modal
-                  open={isOpen}
-                  onClose={() => {
-                    setIsOpen(false);
-                    setError(null);
-                  }}
-                  title="Edit Customer Profile"
-                >
-                  {error && (
-                    <div className="text-center mb-4 rounded-lg bg-red-100 p-4 text-red-700">
-                      {error}
-                    </div>
-                  )}
-
-                  <form className="space-y-4" onSubmit={onSubmit}>
-                    <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor="name"
-                        className="text-sm font-medium text-foreground"
-                      >
-                        Name
-                      </label>
-                      <input
-                        type="text"
-                        name="name"
-                        placeholder={customer.name}
-                        className="rounded-lg border border-gray-300 px-3 py-2 text-foreground 
-                     focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor="email"
-                        className="text-sm font-medium text-foreground"
-                      >
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        name="email"
-                        placeholder={customer.email}
-                        className="rounded-lg border border-gray-300 px-3 py-2 text-foreground
-                     focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                    </div>
-
-                    {/* Actions */}
-                    <div className="mt-6 lg:flex lg:justify-end lg:gap-2 ">
-                      <Button
-                        variant="primary"
-                        disabled={isPending}
-                        type="submit"
-                        className="w-full lg:w-auto"
-                      >
-                        {isPending && pendingAction === "confirm"
-                          ? "Updating..."
-                          : "Update Changes"}
-                      </Button>
-                    </div>
-                  </form>
-                </Modal>
-              </div>
-              {/* Name and Bio */}
-              <div className="space-y-4 mb-6 animate-fade-in-delay">
-                <div>
-                  <div className="flex flex-col justify-between items-center lg:flex-row">
-                    <h1 className="text-3xl font-bold text-foreground mb-2">
-                      {customer.name ?? "Customer Name"}
-                    </h1>
-                  </div>
-                </div>
-              </div>{" "}
-              {/* Contact Info */}
-              <div className="flex flex-col justify-between gap-6 mb-6 border border-border rounded-2xl shadow-lg p-8 lg:flex-row">
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <div className="p-2 rounded-lg bg-muted">
-                    <Mail className="w-4 h-4 text-primary" />
-                  </div>
-                  <span>{customer.email ?? "Customer Email"}</span>
-                </div>
-
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <div className="p-2 rounded-lg bg-muted">
-                    <MapPin className="w-4 h-4 text-primary" />
-                  </div>
-                  <span>Thessaloniki</span>
-                </div>
-
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <div className="p-2 rounded-lg bg-muted">
-                    <Calendar className="w-4 h-4 text-primary" />
-                  </div>
-                  <span>
-                    Since {new Date(customer.createdAt).getFullYear()}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+      <Modal
+        open={isOpen}
+        onClose={() => {
+          setIsOpen(false);
+          setError(null);
+        }}
+        title="Edit profile"
+        description="Leave a field empty to keep its current value."
+        footer={
+          <Button
+            variant="primary"
+            type="submit"
+            form="edit-customer-profile"
+            disabled={isPending}
+          >
+            {isPending ? "Updating..." : "Update changes"}
+          </Button>
+        }
+      >
+        <form
+          id="edit-customer-profile"
+          className="space-y-4"
+          onSubmit={onSubmit}
+        >
+          {error && <Alert variant="danger">{error}</Alert>}
+          <Field label="Name" htmlFor="profile-name">
+            <Input
+              id="profile-name"
+              type="text"
+              name="name"
+              placeholder={customer.name}
+              autoComplete="name"
+            />
+          </Field>
+          <Field label="Email" htmlFor="profile-email">
+            <Input
+              id="profile-email"
+              type="email"
+              name="email"
+              placeholder={customer.email}
+              autoComplete="email"
+            />
+          </Field>
+        </form>
+      </Modal>
+    </Panel>
   );
 }

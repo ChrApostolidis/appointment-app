@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarOff, Plus, X } from "lucide-react";
-import { Button } from "@/app/components/ui/ui";
+import { Pencil, X } from "lucide-react";
+import { Button, Panel, PanelHeader } from "@/app/components/ui/ui";
 import { Modal } from "@/app/components/ui/Modal";
+import { useToast } from "@/app/components/ui/Toast";
 import { updateProviderClosedDates } from "../actions/profileActions";
 import { startOfToday } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -13,6 +14,7 @@ type ClosedDatesProps = {
 };
 
 export default function ClosedDates({ initialDates }: ClosedDatesProps) {
+  const toast = useToast();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [closedDates, setClosedDates] = useState<string[]>(initialDates);
   const [pendingDates, setPendingDates] = useState<string[]>(initialDates);
@@ -39,6 +41,7 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
     try {
       await updateProviderClosedDates(pendingDates);
       setClosedDates(pendingDates);
+      toast({ variant: "success", title: "Closed dates saved" });
     } catch (err) {
       console.error("Failed to update closed dates:", err);
     } finally {
@@ -61,52 +64,47 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
     });
 
   return (
-    <div className="pt-6 border-t border-border bg-background">
-      <div className="bg-background border border-border rounded-2xl shadow-lg p-2 pt-4 mb-6">
-        <div className="flex gap-2 justify-center items-center mb-2 lg:justify-start">
-          <CalendarOff className="w-6 h-6 text-primary lg:w-9 lg:h-9" />
-          <h1 className="lg:text-3xl text-2xl font-bold text-foreground">
-            Closed Dates
-          </h1>
-        </div>
-        <div className="flex items-center mb-4 px-4">
-          <p className="text-foreground text-xl">
-            Block specific dates you won&apos;t be available
-          </p>
-        </div>
-        <div className="flex items-center justify-center lg:justify-end">
-          <Button variant="primary" onClick={handleOpen}>
-            Manage Dates
-            <Plus className="w-5 h-5" />
+    <Panel>
+      <PanelHeader
+        title="Closed dates"
+        info="Dates you won't be available. Clients can't book them."
+        action={
+          <Button size="xs" icon={Pencil} onClick={handleOpen}>
+            Manage dates
           </Button>
-        </div>
+        }
+      />
+      <div className="px-4 py-3.5">
+        {closedDates.length > 0 ? (
+          <ul className="flex flex-wrap gap-2">
+            {closedDates
+              .slice()
+              .sort()
+              .map((date) => (
+                <li
+                  key={date}
+                  className="rounded-md border border-border bg-surface-sunken px-2.5 py-1 text-sm text-foreground"
+                >
+                  {formatDate(date)}
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No closed dates set.</p>
+        )}
       </div>
-
-      {closedDates.length > 0 ? (
-        <div className="flex flex-wrap gap-2 px-2">
-          {closedDates
-            .slice()
-            .sort()
-            .map((date) => (
-              <span
-                key={date}
-                className="inline-flex items-center gap-1 rounded-full bg-muted border border-border px-3 py-1 text-sm text-foreground"
-              >
-                {formatDate(date)}
-              </span>
-            ))}
-        </div>
-      ) : (
-        <p className="text-muted-foreground text-sm px-2">No closed dates set.</p>
-      )}
 
       <Modal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Manage Closed Dates"
+        title="Manage closed dates"
         description="Click a date to toggle it closed. Selected dates are highlighted."
+        footer={
+          <Button variant="primary" onClick={handleSave} disabled={isSaving}>
+            {isSaving ? "Saving..." : "Save changes"}
+          </Button>
+        }
       >
-
         <div className="flex justify-center">
           <Calendar
             mode="single"
@@ -118,48 +116,39 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
               closed: "bg-primary text-primary-foreground rounded-md",
             }}
             captionLayout="dropdown"
-            className="rounded-md border shadow-sm bg-background text-foreground"
+            className="rounded-md border border-border bg-surface text-foreground"
           />
         </div>
 
         {pendingDates.length > 0 && (
           <div className="mt-4">
-            <p className="text-sm font-medium text-foreground mb-2">
-              Blocked dates:
+            <p className="mb-2 text-sm font-medium text-foreground">
+              Blocked dates
             </p>
-            <div className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-2">
               {pendingDates
                 .slice()
                 .sort()
                 .map((date) => (
-                  <span
+                  <li
                     key={date}
-                    className="inline-flex items-center gap-1 rounded-full bg-muted border border-border px-3 py-1 text-sm text-foreground"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-sunken py-1 pr-1 pl-2.5 text-sm text-foreground"
                   >
                     {formatDate(date)}
                     <button
+                      type="button"
                       onClick={() => handleRemove(date)}
-                      className="ml-1 hover:text-destructive"
+                      aria-label={`Remove ${formatDate(date)}`}
+                      className="cursor-pointer rounded p-1 text-subtle hover:text-danger"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="h-3 w-3" />
                     </button>
-                  </span>
+                  </li>
                 ))}
-            </div>
+            </ul>
           </div>
         )}
-
-        <div className="flex justify-center mt-6">
-          <Button
-            variant="primary"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="w-full"
-          >
-            {isSaving ? "Saving..." : "Save Changes"}
-          </Button>
-        </div>
       </Modal>
-    </div>
+    </Panel>
   );
 }

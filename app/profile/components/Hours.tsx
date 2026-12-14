@@ -1,39 +1,48 @@
 import { StoredWeeklyHours } from "@/drizzle/schema";
+import { cx } from "@/app/components/ui/ui";
 import { dayNames, orderedDayNames } from "../data/hoursData";
 
 export default function Hours({ data }: { data: StoredWeeklyHours | null }) {
   if (!data) {
     return (
-      <div className="text-center text-xl lg:text-2xl">
-        <h3>Welcome to your working hours setup!</h3>
-        <p>
-          To begin your journey with us! Click on the
-          <span className="text-primary"> edit hours button</span> and set up
-          your working hours.
+      <div className="px-4 py-8 text-center">
+        <h3 className="text-base font-medium text-foreground">
+          Set up your working hours
+        </h3>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+          Click Edit hours and choose the days and times clients can book you.
         </p>
       </div>
     );
   }
 
   return (
-    <>
+    <ul>
       {orderedDayNames.map((day) => (
-        <div
+        <li
           key={day}
-          className={`lg:p-3 mb-2 flex items-center justify-between rounded-lg ${
-            data[day].enabled ? "border-primary" : "border-red"
-          } border rounded-2xl p-1 lg:p-4`}
+          className="flex items-center justify-between gap-3 border-b border-border-muted px-4 py-2.5 last:border-b-0"
         >
-          <div className="flex flex-col gap-1 lg:gap-4 lg:flex-row">
-            <span className="font-medium text-sm text-foreground lg:text-xl">
-              {dayNames[day]}
-            </span>
-          </div>
-          <span className="text-sm text-foreground lg:text-lg">
-            {data[day].enabled ? `${data[day].start} - ${data[day].end}` : "Closed"}
+          <span
+            className={cx(
+              "text-sm font-medium",
+              data[day].enabled ? "text-foreground" : "text-muted-foreground"
+            )}
+          >
+            {dayNames[day]}
           </span>
-        </div>
+          <span
+            className={cx(
+              "text-sm tabular-nums",
+              data[day].enabled ? "text-foreground" : "text-muted-foreground"
+            )}
+          >
+            {data[day].enabled
+              ? `${data[day].start}–${data[day].end}`
+              : "Closed"}
+          </span>
+        </li>
       ))}
-    </>
+    </ul>
   );
 }

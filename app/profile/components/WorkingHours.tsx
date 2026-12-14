@@ -1,7 +1,7 @@
 "use client";
 
-import { Edit, Clock } from "lucide-react";
-import { Button } from "@/app/components/ui/ui";
+import { Pencil } from "lucide-react";
+import { Button, Panel, PanelHeader } from "@/app/components/ui/ui";
 import { Modal } from "@/app/components/ui/Modal";
 import Hours from "./Hours";
 import EditHours from "./EditHours";
@@ -22,62 +22,41 @@ export default function WorkingHours({ data }: WorkingHoursProps) {
     structuredClone(data ?? workingHoursData)
   );
 
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
+  const [hasHours, setHasHours] = useState(data !== null);
 
   const handleOpenModal = () => {
+    setTempHours(structuredClone(workingHours));
     setIsModalOpen(true);
   };
 
-  const handleEdit = () => {
-    setTempHours(structuredClone(workingHours));
-  };
-
   return (
-    <div className="pt-6 border-t border-border bg-background">
-      <div className="bg-background border border-border rounded-2xl shadow-lg p-2 pt-4 mb-6">
-        <div className="bg-background">
-          <div className="flex gap-2 justify-center items-center mb-2 lg:justify-start">
-            <Clock className="w-6 h-6 text-primary lg:w-9 lg:h-9" />
-            <h1 className="lg:text-3xl text-2xl font-bold text-foreground">
-              Working Hours
-            </h1>
-          </div>
-        </div>
-        <div className="flex-col justify-center items-center lg:flex lg:items-start">
-          <div className="flex items-center mb-4 px-4 ">
-            <p className="text-foreground text-xl">
-              Manage your weekly availability
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center justify-center lg:justify-end">
-          <Button
-            variant="primary"
-            onClick={() => {
-              handleEdit();
-              handleOpenModal();
-            }}
-          >
-            Edit Hours
-            <Edit className="w-5 h-5" />
+    <Panel>
+      <PanelHeader
+        title="Working hours"
+        info="Clients can only book times inside these hours. Booked slots, closed dates and days you switch off are never offered."
+        action={
+          <Button size="xs" icon={Pencil} onClick={handleOpenModal}>
+            Edit hours
           </Button>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Modal open={isModalOpen} onClose={handleCloseModal} title="Edit Working Hours">
-          <EditHours
-            setWorkingHours={setWorkingHours}
-            tempHours={tempHours}
-            setIsModalOpen={setIsModalOpen}
-            setTempHours={setTempHours}
-          />
-        </Modal>
-        <Hours data={data ? workingHours : null} />
-      </div>
-    </div>
+        }
+      />
+      <Modal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Edit working hours"
+        description="Switch a day on or off and choose its opening and closing time."
+      >
+        <EditHours
+          setWorkingHours={(v) => {
+            setWorkingHours(v);
+            setHasHours(true);
+          }}
+          tempHours={tempHours}
+          setIsModalOpen={setIsModalOpen}
+          setTempHours={setTempHours}
+        />
+      </Modal>
+      <Hours data={hasHours ? workingHours : null} />
+    </Panel>
   );
 }

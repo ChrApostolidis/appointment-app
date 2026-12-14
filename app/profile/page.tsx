@@ -3,12 +3,12 @@ import {
   getCustomerDataById,
   getProviderClosedDates,
   getProviderWorkingHoursById,
-} from "./actions/profileActions";
-import { getCurrentUser } from "@/auth/currentUser";
-import {
-  FullProviderData,
   getFullProviderDataById,
 } from "./actions/profileActions";
+import { getCurrentUser } from "@/auth/currentUser";
+import Header from "../components/Header";
+import { PageContainer } from "../components/ui/PageContainer";
+import { PageHeader } from "../components/ui/ui";
 import ProviderProfile from "./components/ProviderProfile";
 import { notFound } from "next/navigation";
 import CustomerProfile from "./components/CustomerProfile";
@@ -27,21 +27,31 @@ export default async function ProfilePage() {
     if (!provider) notFound();
     return (
       <>
-        <ProviderProfile
-          currentUser={currentUser}
-          provider={provider}
-          data={data}
-          closedDates={closedDates}
-        />
+        <Header user={currentUser} />
+        <PageContainer size="narrow">
+          <PageHeader
+            title="Profile"
+            subtitle="How clients see you, and when they can book."
+          />
+          <ProviderProfile
+            provider={provider}
+            data={data}
+            closedDates={closedDates}
+          />
+        </PageContainer>
       </>
     );
-  } else {
-    const customer = await getCustomerDataById(currentUser.id);
-     if (!customer) notFound();
-    return (
-      <>
-      <CustomerProfile customer={customer} currentUser={currentUser} />
-      </>
-    )
   }
+
+  const customer = await getCustomerDataById(currentUser.id);
+  if (!customer) notFound();
+  return (
+    <>
+      <Header user={currentUser} />
+      <PageContainer size="narrow">
+        <PageHeader title="Profile" subtitle="Your account details." />
+        <CustomerProfile customer={customer} currentUser={currentUser} />
+      </PageContainer>
+    </>
+  );
 }
