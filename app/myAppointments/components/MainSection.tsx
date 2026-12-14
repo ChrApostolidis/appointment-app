@@ -11,7 +11,8 @@ import {
 import { userType } from "@/app/registerForms/components/LockedRegisterForm";
 import ProviderAppointmentCard from "./ProviderAppointmentCard";
 import { Pagination } from "@/app/components/ui/Pagination";
-import { CalendarX } from "lucide-react";
+import { EmptyState, Panel } from "@/app/components/ui/ui";
+import { CalendarX2 } from "lucide-react";
 
 const EMPTY_STATE_COPY: Record<
   AppointmentStatusTab,
@@ -23,7 +24,7 @@ const EMPTY_STATE_COPY: Record<
   },
   Pending: {
     title: "No pending bookings",
-    subtitle: "You're all caught up — nothing waiting for review.",
+    subtitle: "You're all caught up, nothing is waiting for review.",
   },
   Upcoming: {
     title: "No upcoming appointments",
@@ -59,26 +60,29 @@ export default function MainSection({
   const emptyCopy = EMPTY_STATE_COPY[currentTab];
 
   return (
-    <div className="flex flex-col justify-center items-center pb-10">
+    <div>
       <BookingFilter currentTab={currentTab} statusCounts={statusCounts} />
 
       {bookings.length > 0 ? (
         <>
-          {bookings.map((booking) => (
-            <div
-              key={booking.appointmentId}
-              className="w-full flex justify-center"
-            >
-              {user.role === "user" ? (
-                <AppointmentCard bookings={booking as Bookings} />
+          <div className="flex flex-col gap-3">
+            {bookings.map((booking) =>
+              user.role === "user" ? (
+                <AppointmentCard
+                  key={booking.appointmentId}
+                  bookings={booking as Bookings}
+                />
               ) : (
-                <ProviderAppointmentCard bookings={booking as ProviderBookings} />
-              )}
-            </div>
-          ))}
+                <ProviderAppointmentCard
+                  key={booking.appointmentId}
+                  bookings={booking as ProviderBookings}
+                />
+              ),
+            )}
+          </div>
 
           {totalCount > pageSize && (
-            <div className="w-[90%] lg:max-w-2xl mt-8">
+            <div className="mt-6">
               <Pagination
                 page={currentPage}
                 pageSize={pageSize}
@@ -89,17 +93,13 @@ export default function MainSection({
           )}
         </>
       ) : (
-        <div className="flex flex-col items-center text-center mt-10 px-6">
-          <div className="w-14 h-14 rounded-full bg-second-background flex items-center justify-center mb-4">
-            <CalendarX size={26} className="text-muted-foreground" />
-          </div>
-          <p className="text-foreground text-xl lg:text-2xl font-semibold">
-            {emptyCopy.title}
-          </p>
-          <p className="text-muted-foreground text-sm mt-2 max-w-sm">
-            {emptyCopy.subtitle}
-          </p>
-        </div>
+        <Panel>
+          <EmptyState
+            icon={CalendarX2}
+            title={emptyCopy.title}
+            text={emptyCopy.subtitle}
+          />
+        </Panel>
       )}
     </div>
   );

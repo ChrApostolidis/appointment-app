@@ -2,6 +2,8 @@
 
 import { getCurrentUser } from "@/auth/currentUser";
 import Header from "../components/Header";
+import { PageContainer } from "../components/ui/PageContainer";
+import { PageHeader } from "../components/ui/ui";
 
 import {
   AppointmentStatusTab,
@@ -59,20 +61,27 @@ export default async function AppointmentsPage({
         });
 
   return (
-    <div>
+    <>
       <Header user={user} />
-      <h1 className="text-2xl lg:text-3xl font-bold my-4 text-center">
-        My Appointments
-      </h1>
-      <MainSection
-        user={user}
-        bookings={appointments}
-        currentTab={tab}
-        currentPage={page}
-        pageSize={pageSize}
-        totalCount={totalCount}
-        statusCounts={statusCounts}
-      />
-    </div>
+      <PageContainer>
+        <PageHeader
+          title="My appointments"
+          subtitle={
+            user.role === "user"
+              ? "Everything you've booked, in one place."
+              : "Bookings made with you."
+          }
+        />
+        <MainSection
+          user={user}
+          bookings={appointments}
+          currentTab={tab}
+          currentPage={page}
+          pageSize={pageSize}
+          totalCount={totalCount}
+          statusCounts={statusCounts}
+        />
+      </PageContainer>
+    </>
   );
 }
