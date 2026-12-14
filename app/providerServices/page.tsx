@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/auth/currentUser";
 import Header from "../components/Header";
+import { PageContainer } from "../components/ui/PageContainer";
 import { getProviderServices } from "./actions/serviceActions";
 import ServicesPageClient from "./components/ServicesPageClient";
 
@@ -12,7 +13,9 @@ export default async function ProviderServicesPage() {
   return (
     <div>
       <Header user={user} />
-      <ServicesPageClient services={services} providerId={user.id} />
+      <PageContainer>
+        <ServicesPageClient services={services} providerId={user.id} />
+      </PageContainer>
     </div>
   );
 }

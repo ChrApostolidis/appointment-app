@@ -1,9 +1,11 @@
 "use client";
+
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Service } from "@/drizzle/schema";
-import { Toggle } from "@/app/components/ui/ui";
+import { Button, Toggle, Tooltip, cx } from "@/app/components/ui/ui";
+import { useToast } from "@/app/components/ui/Toast";
 import { deleteService, toggleService } from "../actions/serviceActions";
 
 type ServicesCardProps = {
@@ -14,6 +16,7 @@ type ServicesCardProps = {
 export default function ServicesCard({ service, onEdit }: ServicesCardProps) {
   const [enabled, setEnabled] = useState(service.isActive);
   const router = useRouter();
+  const toast = useToast();
 
   const handleToggle = async () => {
     const next = !enabled;
@@ -24,47 +27,51 @@ export default function ServicesCard({ service, onEdit }: ServicesCardProps) {
 
   const handleDelete = async () => {
     await deleteService(service.id);
+    toast({ title: "Service deleted", variant: "success" });
     router.refresh();
   };
 
   return (
-    <div className="flex justify-center items-center my-4">
-      <div className="relative bg-background rounded-lg border border-muted shadow-md w-full max-w-4xl p-4">
-        {!enabled && (
-          <div className="absolute inset-0 rounded-lg transition-all duration-500 z-10 bg-background/60" />
+    <li className="group flex items-center gap-3 border-b border-border-muted px-4 py-3 last:border-0 hover:bg-surface-hover">
+      <div className={cx("min-w-0 flex-1", !enabled && "opacity-60")}>
+        <div className="flex items-center gap-2">
+          <span className="truncate text-sm font-medium text-foreground">{service.name}</span>
+          {!enabled && <span className="text-xs text-muted-foreground">Inactive</span>}
+        </div>
+        {service.description && (
+          <div className="text-xs text-muted-foreground">{service.description}</div>
         )}
-        <div className="flex justify-between gap-3 mb-2">
-          <div className="flex items-center justify-center gap-2">
-            <Pencil
-              size={18}
-              className="cursor-pointer text-foreground hover:text-primary"
-              onClick={() => onEdit(service)}
-            />
-            <Trash2
-              size={18}
-              className="cursor-pointer text-foreground hover:text-red-500"
-              onClick={handleDelete}
-            />
-            {!enabled && <p className="text-sm text-foreground">Inactive</p>}
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="relative z-[11]">
-              <Toggle
-                checked={enabled}
-                onChange={handleToggle}
-                label={enabled ? "Deactivate service" : "Activate service"}
-              />
-            </div>
-          </div>
-        </div>
-        <h2 className="text-xl font-semibold mb-1">{service.name}</h2>
-        <div className="flex justify-between">
-          <p className="text-gray-600">{service.description}</p>
-          <div className="flex items-end gap-2">
-            <p>${service.price}</p>
-          </div>
-        </div>
       </div>
-    </div>
+      <span className={cx("font-mono text-sm text-foreground", !enabled && "opacity-60")}>
+        ${service.price}
+      </span>
+      <div className="flex gap-1 transition-opacity focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+        <Tooltip label="Edit">
+          <Button
+            variant="transparent"
+            size="xs"
+            iconOnly
+            icon={Pencil}
+            aria-label={`Edit ${service.name}`}
+            onClick={() => onEdit(service)}
+          />
+        </Tooltip>
+        <Tooltip label="Delete">
+          <Button
+            variant="transparent"
+            size="xs"
+            iconOnly
+            icon={Trash2}
+            aria-label={`Delete ${service.name}`}
+            onClick={handleDelete}
+          />
+        </Tooltip>
+      </div>
+      <Toggle
+        checked={enabled}
+        onChange={handleToggle}
+        label={enabled ? "Deactivate service" : "Activate service"}
+      />
+    </li>
   );
 }

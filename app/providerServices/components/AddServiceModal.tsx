@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Modal } from "@/app/components/ui/Modal";
-import { Button } from "@/app/components/ui/ui";
+import { Button, Input, Textarea } from "@/app/components/ui/ui";
+import { Field } from "@/app/components/ui/extra";
+import { useToast } from "@/app/components/ui/Toast";
 import { Service } from "@/drizzle/schema";
 import { ServiceFormSchema, ServiceFormValues } from "../schema";
 import { createService, updateService } from "../actions/serviceActions";
@@ -16,12 +18,20 @@ type AddServiceModalProps = {
   editingService: Service | null;
 };
 
+// An empty price field starts empty instead of showing 0.
+const emptyValues = {
+  name: "",
+  description: "",
+  price: undefined as unknown as number,
+};
+
 export default function AddServiceModal({
   isOpen,
   onClose,
   providerId,
   editingService,
 }: AddServiceModalProps) {
+  const toast = useToast();
   const {
     register,
     handleSubmit,
@@ -29,7 +39,7 @@ export default function AddServiceModal({
     formState: { errors, isSubmitting },
   } = useForm<ServiceFormValues>({
     resolver: zodResolver(ServiceFormSchema),
-    defaultValues: { name: "", description: "", price: 0 },
+    defaultValues: emptyValues,
   });
 
   useEffect(() => {
@@ -41,16 +51,22 @@ export default function AddServiceModal({
         price: editingService.price,
       });
     } else {
-      reset({ name: "", description: "", price: 0 });
+      reset(emptyValues);
     }
   }, [editingService, isOpen, reset]);
 
   const onSubmit = async (data: ServiceFormValues) => {
-    if (editingService) {
-      await updateService(editingService.id, data);
-    } else {
-      await createService(providerId, data);
+    const result = editingService
+      ? await updateService(editingService.id, data)
+      : await createService(providerId, data);
+    if (result.error) {
+      toast({ title: result.error, variant: "danger" });
+      return;
     }
+    toast({
+      title: editingService ? "Service updated" : "Service added",
+      variant: "success",
+    });
     onClose();
   };
 
@@ -58,55 +74,45 @@ export default function AddServiceModal({
     <Modal
       open={isOpen}
       onClose={onClose}
-      title={editingService ? "Edit Service" : "Add Service"}
+      title={editingService ? "Edit service" : "Add service"}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-foreground">
-            Name <span className="text-red-500">*</span>
-          </label>
-          <input
+        <Field label="Name *" htmlFor="service-name" error={errors.name?.message}>
+          <Input
+            id="service-name"
             {...register("name")}
             type="text"
+            autoFocus
             placeholder="e.g. Haircut, Consultation"
-            className="bg-background border border-border rounded-lg px-3 py-2 text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          {errors.name && (
-            <p className="text-red-500 text-xs">{errors.name.message}</p>
-          )}
-        </div>
+        </Field>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-foreground">
-            Description
-          </label>
-          <textarea
+        <Field label="Description" htmlFor="service-description">
+          <Textarea
+            id="service-description"
             {...register("description")}
             rows={3}
             placeholder="Briefly describe this service"
-            className="bg-background border border-border rounded-lg px-3 py-2 text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+            className="resize-none"
           />
-        </div>
+        </Field>
 
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-foreground">
-            Price ($) <span className="text-red-500">*</span>
-          </label>
-          <input
-            {...register("price", { valueAsNumber: true })}
-            type="number"
-            min={1}
+        <Field label="Price ($) *" htmlFor="service-price" error={errors.price?.message}>
+          <Input
+            id="service-price"
+            {...register("price", {
+              setValueAs: (v) => (v === "" || v == null ? NaN : Number(v)),
+            })}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
             placeholder="e.g. 30"
-            className="bg-background border border-border rounded-lg px-3 py-2 text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          {errors.price && (
-            <p className="text-red-500 text-xs">{errors.price.message}</p>
-          )}
-        </div>
+        </Field>
 
-        <div className="flex justify-center pt-2 border-t border-primary">
+        <div className="flex justify-end border-t border-border pt-4">
           <Button variant="primary" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : "Save Service"}
+            {isSubmitting ? "Saving..." : "Save service"}
           </Button>
         </div>
       </form>
