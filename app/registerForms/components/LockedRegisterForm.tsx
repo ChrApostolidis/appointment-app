@@ -1,4 +1,6 @@
-import { FaLock } from "react-icons/fa";
+import { Lock } from "lucide-react";
+import { Field } from "@/app/components/ui/extra";
+import { Input } from "@/app/components/ui/ui";
 
 export interface userType {
   name: string;
@@ -7,47 +9,52 @@ export interface userType {
   id: string;
 }
 
-export default function LockedRegisterForm({user}: {user: userType}) {
+function LockedField({
+  id,
+  label,
+  type,
+  value,
+  autoComplete,
+}: {
+  id: string;
+  label: string;
+  type: string;
+  value: string;
+  autoComplete: string;
+}) {
   return (
-    <>
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-slate-200 flex items-center gap-2">
-          <FaLock className="w-5 h-5 text-slate-400" />
-          Account Information
-        </h2>
-
-        <div className="relative">
-          <label className="block text-sm font-medium text-slate-300 mb-2">
-            Full Name
-          </label>
-          <div className="relative">
-            <input
-              type="text"
-              placeholder={user?.name}
-              name="name"
-              disabled
-              className="w-full px-4 py-3 bg-slate-900/50 border border-slate-700 rounded-lg text-slate-400 cursor-not-allowed"
-            />
-            <FaLock className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-          </div>
-        </div>
-
-        <div className="relative">
-          <label className="block text-sm font-medium text-slate-300 mb-2">
-            Email Address
-          </label>
-          <div className="relative">
-            <input
-              type="email"
-              name="email"
-              placeholder={user?.email}
-              disabled
-              className="w-full px-4 py-3 bg-slate-900/50 border border-slate-700 rounded-lg text-slate-400 cursor-not-allowed"
-            />
-            <FaLock className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-          </div>
-        </div>
+    <Field label={label} help="From your account. You can't change it here." htmlFor={id}>
+      <div className="relative">
+        <Input
+          id={id}
+          name={id}
+          type={type}
+          value={value}
+          autoComplete={autoComplete}
+          disabled
+          readOnly
+          className="pr-9"
+        />
+        <Lock
+          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-subtle"
+          aria-hidden
+        />
       </div>
-    </>
+    </Field>
+  );
+}
+
+export default function LockedRegisterForm({ user }: { user: userType }) {
+  return (
+    <div className="space-y-4">
+      <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <Lock className="h-4 w-4 text-subtle" aria-hidden />
+        Account information
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <LockedField id="locked-name" label="Full name" type="text" value={user?.name ?? ""} autoComplete="name" />
+        <LockedField id="locked-email" label="Email address" type="email" value={user?.email ?? ""} autoComplete="email" />
+      </div>
+    </div>
   );
 }

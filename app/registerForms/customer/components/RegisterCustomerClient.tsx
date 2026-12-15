@@ -1,6 +1,7 @@
 "use client";
 import { useAuthForms } from "@/auth/hooks/useAuthForms";
-import { FaFileAlt } from "react-icons/fa";
+import { Alert, Field, Spinner } from "@/app/components/ui/extra";
+import { Button, Textarea } from "@/app/components/ui/ui";
 
 export default function RegisterCustomerClient() {
   const {
@@ -8,57 +9,58 @@ export default function RegisterCustomerClient() {
     error,
     handleCompleteSignUpAsCustomer,
   } = useAuthForms();
+  const { register, formState } = handleCompleteSignUpAsCustomer;
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="space-y-4 border-t border-border pt-6">
       <form
         onSubmit={handleCompleteSignUpAsCustomer.handleSubmit(
           completeSignUpAsCustomerHandler
         )}
+        className="space-y-4"
       >
-        <div className="space-y-4">
-          {error && <p className="text-red-500 mb-4">{error}</p>}
-          <h2 className="text-lg font-semibold text-slate-200">Interests</h2>
+        <h2 className="text-sm font-medium text-foreground">About you</h2>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
-              Interests <span className="text-red-400">*</span>
-            </label>
-            <div className="relative">
-              <FaFileAlt className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-              <textarea
-                {...handleCompleteSignUpAsCustomer.register("interests")}
-                rows={4}
-                maxLength={250}
-                placeholder="Describe your interests..."
-                className="w-full pl-11 pr-4 py-3 bg-slate-900/50 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all resize-none"
-              />
-              {handleCompleteSignUpAsCustomer.formState.errors.interests && (
-                <p className="text-red-500 text-sm">
-                  {
-                    handleCompleteSignUpAsCustomer.formState.errors.interests
-                      .message
-                  }
-                </p>
-              )}
-            </div>
-            <p className="mt-1 text-sm text-slate-400">
-              Minimum 250 characters
-            </p>
+        {error && (
+          <div role="alert">
+            <Alert variant="danger">{error}</Alert>
           </div>
+        )}
 
-          <button
-            disabled={handleCompleteSignUpAsCustomer.formState.isSubmitting}
-            className="cursor-pointer w-full bg-gradient-to-br from-sky-500 via-cyan-400 to-blue-500 text-white font-semibold py-3 px-6 rounded-lg hover:from-blue-500 hover:to-sky-500 transition-all duration-200 shadow-lg shadow-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/50 transform hover:-translate-y-0.5"
-          >
-            {handleCompleteSignUpAsCustomer.formState.isSubmitting
-              ? "Registering..."
-              : "Complete Registration"}
-          </button>
-        </div>
+        <Field
+          label="Interests"
+          help="Up to 250 characters."
+          error={formState.errors.interests?.message}
+          htmlFor="interests"
+        >
+          <Textarea
+            id="interests"
+            {...register("interests")}
+            rows={4}
+            maxLength={250}
+            autoComplete="off"
+            placeholder="Describe your interests..."
+          />
+        </Field>
+
+        <Button
+          type="submit"
+          variant="primary"
+          className="w-full"
+          disabled={formState.isSubmitting}
+        >
+          {formState.isSubmitting ? (
+            <span className="inline-flex items-center gap-2">
+              <Spinner size={16} />
+              Registering...
+            </span>
+          ) : (
+            "Complete registration"
+          )}
+        </Button>
       </form>
 
-      <p className="text-center text-sm text-slate-400">
+      <p className="text-center text-xs text-muted-foreground">
         By completing registration, you agree to our Terms of Service and
         Privacy Policy
       </p>

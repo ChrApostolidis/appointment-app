@@ -1,4 +1,6 @@
 import { getCurrentUser } from "@/auth/currentUser";
+import { PageContainer } from "@/app/components/ui/PageContainer";
+import { Panel } from "@/app/components/ui/ui";
 import HeaderRegisterForm from "../components/HeaderRegisterForm";
 import LockedRegisterForm from "../components/LockedRegisterForm";
 import RegisterCustomerClient from "./components/RegisterCustomerClient";
@@ -10,16 +12,14 @@ export default async function RegisterCustomerPage() {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
-        <div className="bg-slate-800 rounded-2xl shadow-2xl overflow-hidden border border-slate-700">
-          <HeaderRegisterForm />
-          <div className="p-8 space-y-6">
-            <LockedRegisterForm user={currentUser} />
-          </div>
-            <RegisterCustomerClient />
-        </div>
-      </div>
+    <div className="min-h-screen bg-background">
+      <PageContainer size="narrow">
+        <HeaderRegisterForm subtitle="Tell us a little about yourself to get started" />
+        <Panel className="space-y-6 p-5">
+          <LockedRegisterForm user={currentUser} />
+          <RegisterCustomerClient />
+        </Panel>
+      </PageContainer>
     </div>
   );
 }

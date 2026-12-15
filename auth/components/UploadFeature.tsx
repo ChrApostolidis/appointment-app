@@ -1,8 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { BsUpload } from "react-icons/bs";
-import { FaTrashAlt } from "react-icons/fa";
+import { useId, useRef, useState } from "react";
+import { ImageIcon, UploadCloud, X } from "lucide-react";
+import { Field, Spinner } from "@/app/components/ui/extra";
+import { Button, cx } from "@/app/components/ui/ui";
+
+// Same limits as the server (auth/actions/uploadActions.ts).
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_SIZE = 5 * 1024 * 1024;
 
 interface UploadFeatureProps {
   onFileSelect: (file: File) => void;
@@ -10,89 +16,129 @@ interface UploadFeatureProps {
   fileUrl?: string;
   onRemove: () => void;
   disabled?: boolean;
+  /** Shown in the file row while the upload runs, e.g. "Uploading logo...". */
+  busyLabel?: string;
 }
 
+/** Built from the kit FileUpload pattern (I10), which is a demo without props. */
 export default function UploadFeature({
   onFileSelect,
   file,
   fileUrl,
   onRemove,
   disabled,
+  busyLabel,
 }: UploadFeatureProps) {
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile) {
-      onFileSelect(selectedFile);
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [drag, setDrag] = useState(false);
+  const [localError, setLocalError] = useState<string>();
+
+  const accept = (selected: File | undefined) => {
+    if (!selected) return;
+    if (!ACCEPTED_TYPES.includes(selected.type)) {
+      setLocalError("Please choose a PNG, JPG, WEBP or GIF image.");
+      return;
     }
+    if (selected.size > MAX_SIZE) {
+      setLocalError("That file is larger than 5 MB.");
+      return;
+    }
+    setLocalError(undefined);
+    onFileSelect(selected);
   };
 
   return (
-    <div className="w-full">
-      <label className="block text-sm font-medium text-slate-300 mb-2">
-        Business Logo <span className="text-red-400">*</span>
-      </label>
-      <label
-        className={`relative flex flex-col items-center justify-center w-full rounded-xl border-2 border-dashed px-6 py-10 transition-colors ${
-          disabled
-            ? "opacity-60 cursor-not-allowed border-slate-700"
-            : "cursor-pointer border-slate-700 hover:border-slate-500"
-        } bg-slate-900/40`}
-        aria-disabled={disabled}
-      >
-        <input
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          name="media"
-          onChange={handleChange}
-          disabled={disabled}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-        />
+    <Field
+      label="Business logo"
+      help="PNG, JPG, WEBP or GIF, up to 5 MB."
+      error={localError}
+      htmlFor={id}
+    >
+      <input
+        ref={input}
+        id={id}
+        name="media"
+        type="file"
+        accept={ACCEPTED_TYPES.join(",")}
+        className="sr-only"
+        disabled={disabled}
+        onChange={(e) => {
+          accept(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
 
-        <div className="flex flex-col items-center text-center gap-3 pointer-events-none">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-800/70 text-slate-300">
-            <BsUpload size={22} />
-          </div>
-          <div className="space-y-1">
-            <p className="text-slate-200 font-medium">
-              Click to upload or drag & drop
-            </p>
-            <p className="text-slate-400 text-xs">PNG, JPG, WEBP • up to 5MB</p>
-          </div>
-        </div>
-      </label>
-
-      {/* Preview */}
-      {fileUrl && file && (
-        <div className="mt-4 flex items-center gap-4">
-          <div className="relative h-24 w-24 rounded-lg overflow-hidden ring-1 ring-slate-700">
+      {file && fileUrl ? (
+        <div className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md border border-border bg-surface-sunken">
             <Image
               src={fileUrl}
-              alt={file.name || "Selected image"}
+              alt={file.name || "Selected logo"}
               className="object-cover"
               fill
-              sizes="96px"
+              sizes="56px"
+              unoptimized
             />
           </div>
-
-          <div className="flex-1 min-w-0">
-            <p className="text-slate-200 text-sm truncate">{file.name}</p>
-            <p className="text-slate-400 text-xs">
-              {(file.size / 1024).toFixed(0)} KB • {file.type || "image"}
-            </p>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-medium text-foreground">{file.name}</div>
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {busyLabel ? (
+                <>
+                  <Spinner size={12} />
+                  {busyLabel}
+                </>
+              ) : (
+                <>{(file.size / 1024).toFixed(0)} KB · ready to upload</>
+              )}
+            </div>
           </div>
-
-          <button
-            onClick={onRemove}
-            disabled={disabled}
-            type="button"
-            className="inline-flex items-center gap-2 rounded-md bg-slate-800 px-3 py-2 text-slate-100 text-sm hover:bg-slate-700 disabled:opacity-60"
+          <Button
+            variant="transparent"
+            size="sm"
+            iconOnly
+            icon={X}
             aria-label="Remove selected image"
-          >
-            <FaTrashAlt className="h-3.5 w-3.5" />
-            Remove
-          </button>
+            disabled={disabled}
+            onClick={() => {
+              setLocalError(undefined);
+              onRemove();
+            }}
+          />
         </div>
+      ) : (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => input.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!disabled) setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            if (!disabled) accept(e.dataTransfer.files?.[0]);
+          }}
+          className={cx(
+            "flex w-full cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed px-4 py-6 text-center transition-colors",
+            "outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30",
+            "disabled:cursor-not-allowed disabled:opacity-60",
+            drag ? "border-primary bg-primary-muted" : "border-border bg-surface-sunken hover:border-primary/60"
+          )}
+        >
+          <UploadCloud className={cx("h-6 w-6", drag ? "text-primary" : "text-subtle")} />
+          <span className="text-sm text-foreground">
+            Drop your logo here or <span className="font-medium text-primary">browse</span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+            <ImageIcon className="h-3 w-3" aria-hidden />
+            Required
+          </span>
+        </button>
       )}
-    </div>
+    </Field>
   );
 }
