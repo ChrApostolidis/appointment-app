@@ -37,7 +37,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${rubik.variable} antialiased`}>
+      <body className={`${rubik.variable} bg-background antialiased`}>
         <ThemeProvider attribute="class" enableSystem defaultTheme="system">
           <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>
