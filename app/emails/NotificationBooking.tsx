@@ -9,7 +9,6 @@ import {
   Heading,
   Text,
 } from "@react-email/components";
-import { Tailwind } from "@react-email/tailwind";
 
 type AppointmentBookedProps = {
   name: string;
@@ -20,6 +19,27 @@ type AppointmentBookedProps = {
   serviceName?: string;
 };
 
+const c = {
+  primary: "#0891b2",
+  primaryMuted: "#e3f6fa",
+  background: "#f3f5f8",
+  surface: "#ffffff",
+  sunken: "#f0f3f6",
+  border: "#d6dde5",
+  foreground: "#0f172a",
+  muted: "#5b6b7f",
+  warning: "#d97706",
+};
+const font =
+  "Rubik, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+const formatTime = (d: string) =>
+  new Date(d).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
 export default function AppointmentBooked({
   name,
   businessName,
@@ -28,84 +48,125 @@ export default function AppointmentBooked({
   serviceCategory,
   serviceName,
 }: AppointmentBookedProps) {
+  const row = { margin: "0 0 8px", fontSize: "15px", color: c.foreground };
+  const label = { color: c.muted };
   return (
     <Html lang="en">
       <Head />
-      <Preview>Your appointment with {businessName} is confirmed 📅</Preview>
-
-      <Tailwind>
-        <Body className="bg-gray-100 font-sans">
-          <Container className="mx-auto py-8 px-4">
-            {/* Header */}
-            <Section className="text-center mb-6">
-              <Heading className="text-2xl font-bold text-gray-900">
-                AppointMe
-              </Heading>
-            </Section>
-
-            {/* Main Card */}
-            <Section className="bg-white rounded-lg px-8 py-10">
-              <Heading className="text-xl font-semibold text-gray-900 mb-3">
-                Appointment Confirmed ✅
-              </Heading>
-
-              <Text className="text-gray-600 leading-6 mb-4">
-                Hi {name}, your appointment has been successfully booked. Here
-                are the details:
-              </Text>
-
-              {/* Appointment Details */}
-              <Section className="bg-gray-50 rounded-md px-6 py-4 mb-6">
-                <Text className="text-gray-700 mb-1">
-                  <strong>Company Name:</strong> {businessName}
-                </Text>
-                <Text className="text-gray-700 mb-1">
-                  <strong>Service:</strong> {serviceCategory}
-                </Text>
-                {serviceName && (
-                  <Text className="text-gray-700 mb-1">
-                    <strong>Booked Service:</strong> {serviceName}
-                  </Text>
-                )}
-                <Text className="text-gray-700 mb-1">
-                  <strong>Date:</strong>{" "}
-                  {new Date(startAt).toLocaleDateString()}
-                </Text>
-                <Text className="text-gray-700">
-                  <strong>Time: </strong>
-                  {new Date(startAt).toLocaleTimeString("en-GB", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  })}{" "}
-                  -{" "}
-                  {new Date(endAt).toLocaleTimeString("en-GB", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  })}
-                </Text>
-              </Section>
-
-              <Text className="text-sm text-gray-500">
-                If you need to reschedule or cancel, please do so from your
-                dashboard before the appointment time.
-              </Text>
-
-              <Text className="text-sm text-gray-500 mt-4">
-                Thank you for using AppointMe!
-                <br />
-                The AppointMe Team
-              </Text>
-            </Section>
-
-            {/* Footer */}
-            <Text className="text-center text-xs text-gray-400 mt-6">
-              © {new Date().getFullYear()} AppointMe. All rights reserved.
+      <Preview>Your booking with {businessName} was received</Preview>
+      <Body
+        style={{ backgroundColor: c.background, margin: 0, fontFamily: font }}
+      >
+        <Container style={{ maxWidth: "560px", margin: "0 auto", padding: "32px 16px" }}>
+          <Section style={{ textAlign: "center", marginBottom: "24px" }}>
+            <Text
+              style={{
+                margin: 0,
+                fontSize: "28px",
+                fontWeight: 700,
+                color: c.foreground,
+                fontFamily: font,
+              }}
+            >
+              appoint<span style={{ color: c.primary }}>me</span>
             </Text>
-          </Container>
-        </Body>
-      </Tailwind>
+          </Section>
+
+          <Section
+            style={{
+              backgroundColor: c.surface,
+              border: `1px solid ${c.border}`,
+              borderRadius: "12px",
+              padding: "32px",
+            }}
+          >
+            <Heading
+              as="h1"
+              style={{ margin: "0 0 12px", fontSize: "22px", fontWeight: 600, color: c.foreground }}
+            >
+              Booking received
+            </Heading>
+
+            <Text style={{ margin: "0 0 16px", fontSize: "15px", lineHeight: "24px", color: c.muted }}>
+              Hi {name}, we have received your booking. It is pending until the
+              provider confirms it, and we will let you know once they do.
+            </Text>
+
+            <Text
+              style={{
+                margin: "0 0 20px",
+                padding: "10px 14px",
+                fontSize: "14px",
+                fontWeight: 600,
+                color: c.warning,
+                border: `1px solid ${c.warning}`,
+                borderRadius: "8px",
+              }}
+            >
+              Status: Pending
+            </Text>
+
+            <Section
+              style={{
+                backgroundColor: c.sunken,
+                border: `1px solid ${c.border}`,
+                borderRadius: "8px",
+                padding: "16px 20px",
+                marginBottom: "24px",
+              }}
+            >
+              <Text style={row}>
+                <span style={label}>Company Name: </span>
+                <strong>{businessName}</strong>
+              </Text>
+              <Text style={row}>
+                <span style={label}>Service: </span>
+                <strong>{serviceCategory}</strong>
+              </Text>
+              {serviceName && (
+                <Text style={row}>
+                  <span style={label}>Booked Service: </span>
+                  <strong>{serviceName}</strong>
+                </Text>
+              )}
+              <Text style={row}>
+                <span style={label}>Date: </span>
+                <strong>{new Date(startAt).toLocaleDateString()}</strong>
+              </Text>
+              <Text style={{ ...row, margin: 0 }}>
+                <span style={label}>Time: </span>
+                <strong>
+                  {formatTime(startAt)}–{formatTime(endAt)}
+                </strong>
+              </Text>
+            </Section>
+
+            <Text style={{ margin: 0, fontSize: "14px", lineHeight: "22px", color: c.muted }}>
+              If you need to reschedule, you can do it from your
+              dashboard before the appointment time.
+            </Text>
+
+            <Text style={{ margin: "16px 0 0", fontSize: "14px", lineHeight: "22px", color: c.muted }}>
+              Thank you for using AppointMe!
+              <br />
+              The AppointMe Team
+            </Text>
+          </Section>
+
+          <Text style={{ textAlign: "center", fontSize: "12px", color: c.muted, margin: "24px 0 0" }}>
+            © {new Date().getFullYear()} AppointMe. All rights reserved.
+          </Text>
+        </Container>
+      </Body>
     </Html>
   );
 }
+
+AppointmentBooked.PreviewProps = {
+  name: "Alex",
+  businessName: "Sunrise Dental",
+  serviceCategory: "Dentist",
+  serviceName: "Teeth cleaning",
+  startAt: "2026-12-20T10:00:00",
+  endAt: "2026-12-20T11:00:00",
+} satisfies AppointmentBookedProps;
