@@ -14,11 +14,8 @@ export default function ExitAdminButton() {
   };
 
   return (
-    <Button variant="danger" onClick={handleExit}>
-      <span className="flex items-center gap-2">
-        <LogOut size={16} />
-        Exit Admin
-      </span>
+    <Button variant="danger" icon={LogOut} onClick={handleExit}>
+      Exit Admin
     </Button>
   );
 }

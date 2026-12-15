@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/auth/currentUser";
+import { PageContainer } from "@/app/components/ui/PageContainer";
+import { PageHeader } from "@/app/components/ui/ui";
 import {
   getAdminStats,
   getRecentAppointments,
@@ -21,24 +23,16 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl lg:text-4xl font-bold text-foreground">
-            Admin Dashboard
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Overview of platform activity and recent bookings
-          </p>
-        </div>
-        <ExitAdminButton />
-      </div>
-
-      <div className="mb-8">
+    <div className="min-h-screen bg-background">
+      <PageContainer>
+        <PageHeader
+          title="Admin Dashboard"
+          subtitle="Overview of platform activity and recent bookings"
+          actions={<ExitAdminButton />}
+        />
         <StatsCards stats={stats} />
-      </div>
-
-      <RecentAppointments appointments={recentAppointments} />
+        <RecentAppointments appointments={recentAppointments} />
+      </PageContainer>
     </div>
   );
 }

@@ -1,17 +1,22 @@
-// import { ToggleRoleButton } from "./components/ToggleRoleButton"
-import { getCurrentUser } from "@/auth/currentUser"
+import { getCurrentUser } from "@/auth/currentUser";
+import { PageContainer } from "@/app/components/ui/PageContainer";
+import { PageHeader, Panel, PanelHeader } from "@/app/components/ui/ui";
 import PrivatePageClient from "./components/privatePageClient";
 
 export default async function PrivatePage() {
-  const currentUser = await getCurrentUser({ redirectIfNotFound: true })
+  const currentUser = await getCurrentUser({ redirectIfNotFound: true });
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-4xl mb-8">Private: {currentUser.role}</h1>
-      <div className="flex gap-2">
-        {/* <ToggleRoleButton onClick={() => {isOpen = !isOpen}} /> */}
-        <PrivatePageClient />
-        </div>
+    <div className="min-h-screen bg-background">
+      <PageContainer size="narrow">
+        <PageHeader title="Private" subtitle={`Current role: ${currentUser.role}`} />
+        <Panel>
+          <PanelHeader title="Role" />
+          <div className="p-4">
+            <PrivatePageClient />
+          </div>
+        </Panel>
+      </PageContainer>
     </div>
-  )
+  );
 }

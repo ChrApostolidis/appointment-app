@@ -1,14 +1,12 @@
 "use client";
 
-// import { toggleRole } from "../../actions/toggleRole";
+import { ShieldCheck } from "lucide-react";
+import { Button } from "@/app/components/ui/ui";
 
 export function ToggleRoleButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      className="cursor-pointer bg-amber-300 border-2 border-amber-400 rounded-lg px-4 py-2 hover:border-amber-950"
-      onClick={onClick}
-    >
+    <Button icon={ShieldCheck} onClick={onClick}>
       Toggle Role
-    </button>
+    </Button>
   );
 }
