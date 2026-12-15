@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const { data, error } = await resend.emails.send({
       from: "onboarding@resend.dev",
       to: email,
-      subject: "Your appointment has been rescheduled – AppointMe",
+      subject: "Your AppointMe appointment was rescheduled",
       react: AppointmentRescheduled({
         name,
         startAt,

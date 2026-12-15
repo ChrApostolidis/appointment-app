@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const { data, error } = await resend.emails.send({
       from: "onboarding@resend.dev",
       to: email,
-      subject: "Welcome to AppointMe!",
+      subject: "Booking received | AppointMe",
       react: NotificationBooking({
         name,
         startAt,
