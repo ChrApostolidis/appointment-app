@@ -1,44 +1,45 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { Briefcase, User } from "lucide-react";
+import { cx } from "@/app/components/ui/ui";
 
-interface ToggleButtonProps {
+interface RolePickProps {
   value?: "user" | "provider";
   onChange?: (role: "user" | "provider") => void;
 }
 
-export function RolePick({ value, onChange }: ToggleButtonProps) {
+const options = [
+  { value: "user", label: "Customer", description: "Book appointments", icon: User },
+  { value: "provider", label: "Provider", description: "Offer your services", icon: Briefcase },
+] as const;
+
+/** Two radio cards: customer or provider. */
+export function RolePick({ value, onChange }: RolePickProps) {
   return (
-    <div className="flex justify-center items-center mb-3">
-      <div className="w-[200px] relative flex bg-foreground rounded-full shadow-md p-1">
-        <motion.div
-          layout
-          initial={false}
-          animate={{ x: value === "user" ? 0 : "100%" }}
-          transition={{ type: "spring", stiffness: 300, damping: 25 }}
-          className="absolute top-0 left-0 w-1/2 h-full bg-primary rounded-full"
-        />
-
-        <button
-          type="button"
-          onClick={() => onChange?.("user")}
-          className={`cursor-pointer relative z-10 w-24 py-2 text-sm font-medium rounded-full ${
-            value === "user" ? "text-white" : "text-muted"
-          }`}
-        >
-          User
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onChange?.("provider")}
-          className={`cursor-pointer relative z-10 w-24 py-2 text-sm font-medium rounded-full ${
-            value === "provider" ? "text-white" : "text-muted"
-          }`}
-        >
-          Provider
-        </button>
-      </div>
+    <div role="radiogroup" aria-label="I am a" className="grid grid-cols-2 gap-2">
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange?.(o.value)}
+            className={cx(
+              "flex cursor-pointer flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors outline-none",
+              "focus-visible:ring-2 focus-visible:ring-primary/40",
+              active
+                ? "border-primary bg-primary-muted"
+                : "border-border bg-surface-sunken hover:border-border-muted"
+            )}
+          >
+            <o.icon className={cx("h-4 w-4", active ? "text-primary" : "text-subtle")} />
+            <span className="text-sm font-medium text-foreground">{o.label}</span>
+            <span className="text-xs text-muted-foreground">{o.description}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -1,269 +1,184 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { RolePick } from "@/app/authPage/components/RolePick";
-import MobileLayout from "./MobileLayout";
-import { useAuthForms } from "../hooks/useAuthForms";
 import Link from "next/link";
-import Image from "next/image";
+import { RolePick } from "@/app/authPage/components/RolePick";
+import { Logo } from "@/app/components/ui/Logo";
+import { Alert, Field, PasswordInput, SegmentedControl, Spinner } from "@/app/components/ui/extra";
+import { Button, Input } from "@/app/components/ui/ui";
+import { useAuthForms } from "../hooks/useAuthForms";
 
 export type Role = "user" | "provider";
 
+/** Auth Card (X1): one card that flips between sign in and create account. */
 const AuthSwitcher: React.FC = () => {
   const {
     isSignUp,
+    setIsSignUp,
     error,
+    setError,
     handleSignIn,
     handleSignUp,
     signInHandler,
     signUpHandler,
-    toggleMode,
   } = useAuthForms();
 
-  const toggleSlidePanel = {
-    initialLeft: {
-      x: "-100%",
-      borderTopLeftRadius: 150,
-      borderBottomLeftRadius: 150,
-      borderTopRightRadius: 0,
-      borderBottomRightRadius: 0,
-    },
-    initialRight: {
-      x: "0%",
-      borderTopLeftRadius: 0,
-      borderBottomLeftRadius: 0,
-      borderTopRightRadius: 150,
-      borderBottomRightRadius: 150,
-    },
-    animateLeft: {
-      x: "-100%",
-      borderTopLeftRadius: 150,
-      borderBottomLeftRadius: 150,
-      borderTopRightRadius: 0,
-      borderBottomRightRadius: 0,
-    },
-    animateRight: {
-      x: "0%",
-      borderTopLeftRadius: 0,
-      borderBottomLeftRadius: 0,
-      borderTopRightRadius: 150,
-      borderBottomRightRadius: 150,
-    },
+  const switchMode = (up: boolean) => {
+    setIsSignUp(up);
+    setError(undefined);
   };
 
+  const inErrors = handleSignIn.formState.errors;
+  const upErrors = handleSignUp.formState.errors;
+  const inBusy = handleSignIn.formState.isSubmitting;
+  const upBusy = handleSignUp.formState.isSubmitting;
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-linear-to-br from-gray-900 via-gray-800 to-black p-4">
-      {/* Mobile Layout */}
-      <MobileLayout />
-      <div className="hidden sm:flex absolute top-2 left-0 w-full  items-center justify-center">
-        <Link href="/" className="ml-2">
-          <div className="flex items-center justify-center">
-            <Image
-              src="/app-logo.png"
-              alt="App Logo"
-              width={64}
-              height={64}
-            />
-            <p className="text-xl lg:text-2xl">
-              Appoint<span className="text-primary">Me</span>
-            </p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
+      <Link href="/" aria-label="AppointMe home" className="mb-6 rounded text-foreground">
+        <Logo className="h-8 w-auto" />
+      </Link>
+
+      <div className="w-full max-w-sm rounded-t-xl rounded-b-md border border-border bg-surface-raised p-6 shadow-[0_4px_0_2px_var(--shadow-hard)]">
+        <div className="mb-5 flex justify-center">
+          <SegmentedControl
+            id="auth-mode"
+            value={isSignUp ? "up" : "in"}
+            onChange={(v) => switchMode(v === "up")}
+            options={[
+              { value: "in", label: "Sign in" },
+              { value: "up", label: "Sign up" },
+            ]}
+          />
+        </div>
+
+        <div className="mb-5 text-center">
+          <h1 className="text-lg font-medium text-foreground">
+            {isSignUp ? "Create your account" : "Welcome back"}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {isSignUp ? "It takes less than a minute." : "Sign in to manage your bookings."}
+          </p>
+        </div>
+
+        {error && (
+          <div className="mb-4" role="alert">
+            <Alert variant="danger">{error}</Alert>
           </div>
-        </Link>
-      </div>
-      <div className="hidden md:block relative w-3xl h-[500px] bg-gray-900/80 backdrop-blur-xl border border-gray-800 rounded-2xl shadow-2xl overflow-hidden">
-        {/* Sign In */}
-        <form
-          onSubmit={handleSignIn.handleSubmit(signInHandler)}
-          className="absolute top-0 left-0 w-1/2 h-full flex flex-col items-center justify-center p-8 text-gray-100"
-          style={{
-            opacity: isSignUp ? 0 : 1,
-            pointerEvents: isSignUp ? "none" : "auto",
-          }}
-        >
-          <h1 className="text-3xl font-bold mb-4">Sign In</h1>
-          {error && <p className="text-red-500 mb-4">{error}</p>}
-          <p className="text-gray-400 mb-6 text-sm">
-            Access your account to continue
-          </p>
+        )}
 
-          <input
-            type="email"
-            placeholder="Email"
-            {...handleSignIn.register("email")}
-            className="w-full px-4 py-2 mb-3 rounded-lg bg-gray-800 border border-gray-700 text-gray-100 focus:ring-2 focus:ring-cyan-400"
-          />
-          {handleSignIn.formState.errors.email && (
-            <p className="text-red-500 text-sm">
-              {handleSignIn.formState.errors.email.message}
-            </p>
-          )}
-
-          <input
-            type="password"
-            placeholder="Password"
-            {...handleSignIn.register("password")}
-            className="w-full px-4 py-2 mb-3 rounded-lg bg-gray-800 border border-gray-700 text-gray-100 focus:ring-2 focus:ring-cyan-400"
-          />
-          {handleSignIn.formState.errors.password && (
-            <p className="text-red-500 text-sm">
-              {handleSignIn.formState.errors.password.message}
-            </p>
-          )}
-
-          <button
-            disabled={handleSignIn.formState.isSubmitting}
-            className="w-full py-2 mt-4 bg-cyan-500 hover:bg-cyan-400 rounded-lg font-medium transition"
+        {!isSignUp ? (
+          <form
+            onSubmit={handleSignIn.handleSubmit(signInHandler)}
+            className="space-y-4"
+            noValidate
           >
-            {handleSignIn.formState.isSubmitting ? "Signing In..." : "Sign In"}
-          </button>
-        </form>
-
-        {/* ===== Sign Up ===== */}
-        <form
-          onSubmit={handleSignUp.handleSubmit(signUpHandler)}
-          className="absolute top-0 left-1/2 w-1/2 h-full flex flex-col items-center justify-center p-8 text-gray-100"
-          style={{
-            opacity: isSignUp ? 1 : 0,
-            pointerEvents: isSignUp ? "auto" : "none",
-          }}
-        >
-          <h1 className="text-3xl font-bold mb-4">Create Account</h1>
-          {error && <p className="text-red-500 mb-4">{error}</p>}
-          <p className="text-gray-400 mb-6 text-sm">
-            Join us and start your journey
-          </p>
-
-          <input
-            type="text"
-            placeholder="Full Name"
-            {...handleSignUp.register("name")}
-            className="w-full px-4 py-2 mb-3 rounded-lg bg-gray-800 border border-gray-700 text-gray-100 focus:ring-2 focus:ring-cyan-400"
-          />
-          {handleSignUp.formState.errors.name && (
-            <p className="text-red-500 text-sm">
-              {handleSignUp.formState.errors.name.message}
-            </p>
-          )}
-
-          <input
-            type="email"
-            placeholder="Email"
-            {...handleSignUp.register("email")}
-            className="w-full px-4 py-2 mb-3 rounded-lg bg-gray-800 border border-gray-700 text-gray-100 focus:ring-2 focus:ring-cyan-400"
-          />
-          {handleSignUp.formState.errors.email && (
-            <p className="text-red-500 text-sm">
-              {handleSignUp.formState.errors.email.message}
-            </p>
-          )}
-          <input
-            type="password"
-            placeholder="Password"
-            {...handleSignUp.register("password")}
-            className="w-full px-4 py-2 mb-3 rounded-lg bg-gray-800 border border-gray-700 text-gray-100 focus:ring-2 focus:ring-cyan-400"
-          />
-          {handleSignUp.formState.errors.password && (
-            <p className="text-red-500 text-sm">
-              {handleSignUp.formState.errors.password.message}
-            </p>
-          )}
-          
-          <RolePick
-            value={handleSignUp.watch("role")}
-            onChange={(role: Role) => handleSignUp.setValue("role", role)}
-          />
-
-          <button
-            disabled={handleSignUp.formState.isSubmitting}
-            className="w-full py-2 mt-4 bg-cyan-500 hover:bg-cyan-400 rounded-lg font-medium transition"
-          >
-            {handleSignUp.formState.isSubmitting ? "Signing Up..." : "Sign Up"}
-          </button>
-        </form>
-
-        {/* Sliding Panel */}
-        <motion.div
-          className="absolute top-0 left-1/2 w-1/2 h-full bg-gradient-to-br from-sky-500 via-cyan-400 to-blue-500 text-white flex flex-col items-center justify-center p-8"
-          initial={
-            isSignUp
-              ? toggleSlidePanel.initialLeft
-              : toggleSlidePanel.initialRight
-          }
-          animate={
-            isSignUp
-              ? toggleSlidePanel.animateLeft
-              : toggleSlidePanel.animateRight
-          }
-          transition={{ duration: 0.6, ease: "easeInOut" }}
-          style={{ overflow: "hidden" }}
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={isSignUp ? "panel-signup" : "panel-signin"}
-              initial={{ opacity: 0, x: isSignUp ? 20 : -20 }}
-              animate={{
-                opacity: 1,
-                x: 0,
-                transition: { duration: 0.45, ease: "easeOut" },
-              }}
-              exit={{
-                opacity: 0,
-                x: isSignUp ? -20 : 20,
-                transition: { duration: 0.35, ease: "easeIn" },
-              }}
-              className="flex flex-col items-center"
+            <Field label="Email" htmlFor="signin-email" error={inErrors.email?.message}>
+              <Input
+                id="signin-email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                {...handleSignIn.register("email")}
+              />
+            </Field>
+            <Field label="Password" htmlFor="signin-password" error={inErrors.password?.message}>
+              <PasswordInput
+                id="signin-password"
+                autoComplete="current-password"
+                placeholder="Your password"
+                {...handleSignIn.register("password")}
+              />
+            </Field>
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={inBusy}
+              className="w-full"
             >
-              <motion.h1
-                initial={{ opacity: 0, y: -10, scale: 0.98 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                  transition: { duration: 0.45, ease: "circOut" },
-                }}
-                exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                className="text-3xl font-bold mb-4"
-              >
-                {isSignUp ? "Welcome" : "Welcome Back!"}
-              </motion.h1>
+              {inBusy ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner size={14} />
+                  Signing in...
+                </span>
+              ) : (
+                "Sign in"
+              )}
+            </Button>
+          </form>
+        ) : (
+          <form
+            onSubmit={handleSignUp.handleSubmit(signUpHandler)}
+            className="space-y-4"
+            noValidate
+          >
+            <Field label="Full name" htmlFor="signup-name" error={upErrors.name?.message}>
+              <Input
+                id="signup-name"
+                type="text"
+                autoComplete="name"
+                placeholder="Maria Papadopoulou"
+                {...handleSignUp.register("name")}
+              />
+            </Field>
+            <Field label="Email" htmlFor="signup-email" error={upErrors.email?.message}>
+              <Input
+                id="signup-email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                {...handleSignUp.register("email")}
+              />
+            </Field>
+            <Field
+              label="Password"
+              htmlFor="signup-password"
+              help="At least 8 characters."
+              error={upErrors.password?.message}
+            >
+              <PasswordInput
+                id="signup-password"
+                autoComplete="new-password"
+                placeholder="Choose a password"
+                {...handleSignUp.register("password")}
+              />
+            </Field>
+            <div className="space-y-1.5">
+              <span className="text-sm font-medium text-foreground">I am a</span>
+              <RolePick
+                value={handleSignUp.watch("role")}
+                onChange={(role: Role) => handleSignUp.setValue("role", role)}
+              />
+            </div>
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={upBusy}
+              className="w-full"
+            >
+              {upBusy ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner size={14} />
+                  Creating account...
+                </span>
+              ) : (
+                "Create account"
+              )}
+            </Button>
+          </form>
+        )}
 
-              <motion.p
-                initial={{ opacity: 0, y: -10, scale: 0.98 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                  transition: { duration: 0.45, ease: "circOut" },
-                }}
-                exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                className="mb-6 text-center text-gray-100 max-w-[260px]"
-              >
-                {isSignUp
-                  ? "Register with your personal details to use all site features"
-                  : "Enter your details to access your account"}
-              </motion.p>
-
-              <motion.button
-                initial={{ opacity: 0, y: -10, scale: 0.98 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  scale: 1,
-                  transition: { duration: 0.45, ease: "circOut" },
-                }}
-                exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                onClick={toggleMode}
-                className="py-2 px-6 bg-transparent border border-white rounded-lg font-medium hover:bg-white/10 transition"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                {!isSignUp ? "Sign Up" : "Sign In"}
-              </motion.button>
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
+        <div className="mt-4 text-center text-sm text-muted-foreground">
+          {isSignUp ? "Already have an account? " : "New here? "}
+          <button
+            type="button"
+            onClick={() => switchMode(!isSignUp)}
+            className="cursor-pointer rounded font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none"
+          >
+            {isSignUp ? "Sign in" : "Create an account"}
+          </button>
+        </div>
       </div>
-    </div>
+    </main>
   );
 };
 
