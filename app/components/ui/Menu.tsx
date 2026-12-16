@@ -6,7 +6,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Button, ButtonProps, cx } from "./ui";
 
 /** The trigger: the first focusable element in the wrapper that is not inside the open menu. */
-function focusTrigger(wrapper: HTMLElement | null) {
+export function focusTrigger(wrapper: HTMLElement | null) {
   const candidates = wrapper?.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])') ?? [];
   Array.from(candidates)
     .find((el) => !el.closest('[role="menu"]'))
@@ -25,7 +25,7 @@ function menuItems(wrapper: HTMLElement | null) {
  * An outside click closes it; Escape closes it and puts focus back on the trigger.
  * Escape is caught first (capture phase) so it closes only the menu, not a Modal around it.
  */
-function useDismiss(open: boolean, close: () => void) {
+export function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
   useEffect(() => {
