@@ -58,7 +58,11 @@ export async function signIn(unsafeData: z.infer<typeof signInSchema>) {
 
   await createUserSession(user, await cookies());
 
-  redirect(user.isProfileComplete ? "/" : `/registerForms/${user.role}`);
+  // isProfileComplete is a string ("toRegister" or "completed"), so compare it, not its truthiness.
+  if (user.isProfileComplete === "toRegister") {
+    redirect(user.role === "provider" ? "/registerForms/provider" : "/registerForms/customer");
+  }
+  redirect("/");
 }
 
 export async function signUp(unsafeData: z.infer<typeof signUpSchema>) {
