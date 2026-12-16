@@ -12,6 +12,13 @@ const registerRoutesCustomer = ["/registerForms", "/registerForms/customer"];
 export async function proxy(request: NextRequest) {
   const response = (await middlewareAuth(request)) ?? NextResponse.next();
 
+  // Link prefetches are not visits: skip the session refresh so they cost no Redis call.
+  const isPrefetch =
+    request.headers.has("next-router-prefetch") ||
+    request.headers.get("sec-purpose")?.includes("prefetch") ||
+    request.headers.get("purpose") === "prefetch";
+  if (isPrefetch) return response;
+
   await updateUserSessionExpiration({
     set: (key, value, options) => {
       response.cookies.set({ ...options, name: key, value });

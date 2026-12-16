@@ -31,7 +31,7 @@ export type Cookies = {
 
 function setCookie(sessionId: string, cookies: Pick<Cookies, "set">) {
   cookies.set(COOKIE_SESSION_KEY, sessionId, {
-    secure: true,
+    secure: process.env.NODE_ENV === "production",
     httpOnly: true,
     sameSite: "lax",
     expires: Date.now() + SESSION_EXPIRATION_SECONDS * 1000,
@@ -97,12 +97,10 @@ export async function updateUserSessionExpiration(
   const sessionId = cookies.get(COOKIE_SESSION_KEY)?.value;
   if (sessionId == null) return null;
   
-  const user = await getUserSessionById(sessionId);
-  if (user == null) return;
-  
-  await redis.set(`session:${sessionId}`, user, {
-    ex: SESSION_EXPIRATION_SECONDS,
-  });
+  // One round trip: EXPIRE resets the TTL and returns 0 when the session no longer exists.
+  const refreshed = await redis.expire(`session:${sessionId}`, SESSION_EXPIRATION_SECONDS);
+  if (refreshed !== 1) return;
+
   setCookie(sessionId, cookies);
 }
 
