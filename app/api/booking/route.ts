@@ -1,5 +1,5 @@
-import { BookingSchema } from "@/app/book/[id]/schema";
-import { bookAppointment } from "@/app/book/actions/actions";
+import { BookingSchema } from "@/app/(app)/book/[id]/schema";
+import { bookAppointment } from "@/app/(app)/book/actions/actions";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {

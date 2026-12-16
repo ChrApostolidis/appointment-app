@@ -1,0 +1,345 @@
+"use server";
+
+import { formatTime } from "@/app/(app)/book/utils/helper";
+import { db } from "@/drizzle/db";
+import {
+  appoinmentsTable,
+  logoInfoTable,
+  ProviderTable,
+  UserTable,
+} from "@/drizzle/schema";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  lte,
+  type SQL,
+} from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+
+export type Bookings = {
+  startAt: string;
+  endAt: string;
+  appointmentId: string;
+  status: string;
+  providerId: string;
+  businessName: string;
+  serviceCategory: string;
+  serviceName: string | null;
+  name: string;
+  logoUrl: string | null;
+  date: string;
+};
+
+export type ProviderBookings = {
+  startAt: string;
+  endAt: string;
+  appointmentId: string;
+  email: string;
+  name: string;
+  status: string;
+  serviceName: string | null;
+  date: string;
+};
+
+export type AppointmentStatusTab =
+  | "All"
+  | "Pending"
+  | "Upcoming"
+  | "Completed"
+  | "Cancelled";
+
+export type StatusCounts = Record<AppointmentStatusTab, number>;
+
+export type AppointmentListOptions = {
+  status?: AppointmentStatusTab;
+  page?: number;
+  pageSize?: number;
+};
+
+export type PaginatedBookings = {
+  appointments: Bookings[];
+  totalCount: number;
+  statusCounts: StatusCounts;
+};
+
+export type PaginatedProviderBookings = {
+  appointments: ProviderBookings[];
+  totalCount: number;
+  statusCounts: StatusCounts;
+};
+
+const ARCHIVE_TABS: ReadonlySet<AppointmentStatusTab> = new Set([
+  "Completed",
+  "Cancelled",
+]);
+
+function normalizeOptions(options: AppointmentListOptions) {
+  const status = options.status ?? "Upcoming";
+  const page = Math.max(1, Math.floor(options.page ?? 1));
+  const pageSize = Math.max(1, Math.min(50, Math.floor(options.pageSize ?? 8)));
+  return { status, page, pageSize, offset: (page - 1) * pageSize };
+}
+
+function buildStatusCounts(
+  rows: { status: string; total: number }[]
+): StatusCounts {
+  const counts: StatusCounts = {
+    All: 0,
+    Pending: 0,
+    Upcoming: 0,
+    Completed: 0,
+    Cancelled: 0,
+  };
+  for (const row of rows) {
+    counts.All += row.total;
+    if (row.status in counts) {
+      counts[row.status as AppointmentStatusTab] += row.total;
+    }
+  }
+  return counts;
+}
+
+export async function getBookedAppointments(
+  userId: string,
+  options: AppointmentListOptions = {}
+): Promise<PaginatedBookings> {
+  if (!userId) {
+    throw new Error("User ID is required to fetch appointments.");
+  }
+  updateBookingsToCompleted();
+  updateExpiredPendingBookingsToCanceled();
+
+  const { status, pageSize, offset } = normalizeOptions(options);
+
+  const customerScope = eq(appoinmentsTable.customerId, userId);
+  const filtered =
+    status === "All"
+      ? customerScope
+      : (and(customerScope, eq(appoinmentsTable.status, status)) as SQL);
+  const orderClause = ARCHIVE_TABS.has(status)
+    ? desc(appoinmentsTable.startAt)
+    : asc(appoinmentsTable.startAt);
+
+  try {
+    const [rows, totalRow, countsRows] = await Promise.all([
+      db
+        .select({
+          appointmentId: appoinmentsTable.id,
+          startAt: appoinmentsTable.startAt,
+          endAt: appoinmentsTable.endAt,
+          status: appoinmentsTable.status,
+          providerId: ProviderTable.userId,
+          businessName: ProviderTable.businessName,
+          serviceCategory: ProviderTable.serviceCategory,
+          serviceName: appoinmentsTable.serviceName,
+          name: UserTable.name,
+          logoUrl: logoInfoTable.logoUrl,
+        })
+        .from(appoinmentsTable)
+        .innerJoin(
+          ProviderTable,
+          eq(appoinmentsTable.providerId, ProviderTable.userId)
+        )
+        .innerJoin(UserTable, eq(ProviderTable.userId, UserTable.id))
+        .leftJoin(
+          logoInfoTable,
+          eq(ProviderTable.logoId, logoInfoTable.logoId)
+        )
+        .where(filtered)
+        .orderBy(orderClause)
+        .limit(pageSize)
+        .offset(offset),
+      db
+        .select({ total: count() })
+        .from(appoinmentsTable)
+        .where(filtered),
+      db
+        .select({ status: appoinmentsTable.status, total: count() })
+        .from(appoinmentsTable)
+        .where(customerScope)
+        .groupBy(appoinmentsTable.status),
+    ]);
+
+    const appointments: Bookings[] = rows.map((appointment) => ({
+      ...appointment,
+      startAt: formatTime(appointment.startAt),
+      endAt: formatTime(appointment.endAt),
+      date: new Date(appointment.startAt).toLocaleDateString(),
+    }));
+
+    return {
+      appointments,
+      totalCount: totalRow[0]?.total ?? 0,
+      statusCounts: buildStatusCounts(countsRows),
+    };
+  } catch (err) {
+    console.error("Failed to fetch appointments:", err);
+    throw new Error("Could not load appointments");
+  }
+}
+
+export async function getBookedAppointmentsForProvider(
+  userId: string,
+  options: AppointmentListOptions = {}
+): Promise<PaginatedProviderBookings> {
+  if (!userId) {
+    throw new Error("User ID is required to fetch appointments.");
+  }
+  await updateBookingsToCompleted();
+  await updateExpiredPendingBookingsToCanceled();
+
+  const { status, pageSize, offset } = normalizeOptions(options);
+
+  const providerScope = eq(appoinmentsTable.providerId, userId);
+  const filtered =
+    status === "All"
+      ? providerScope
+      : (and(providerScope, eq(appoinmentsTable.status, status)) as SQL);
+  const orderClause = ARCHIVE_TABS.has(status)
+    ? desc(appoinmentsTable.startAt)
+    : asc(appoinmentsTable.startAt);
+
+  try {
+    const [rows, totalRow, countsRows] = await Promise.all([
+      db
+        .select({
+          appointmentId: appoinmentsTable.id,
+          startAt: appoinmentsTable.startAt,
+          endAt: appoinmentsTable.endAt,
+          name: UserTable.name,
+          email: UserTable.email,
+          status: appoinmentsTable.status,
+          serviceName: appoinmentsTable.serviceName,
+        })
+        .from(appoinmentsTable)
+        .innerJoin(UserTable, eq(appoinmentsTable.customerId, UserTable.id))
+        .where(filtered)
+        .orderBy(orderClause)
+        .limit(pageSize)
+        .offset(offset),
+      db
+        .select({ total: count() })
+        .from(appoinmentsTable)
+        .where(filtered),
+      db
+        .select({ status: appoinmentsTable.status, total: count() })
+        .from(appoinmentsTable)
+        .where(providerScope)
+        .groupBy(appoinmentsTable.status),
+    ]);
+
+    const appointments: ProviderBookings[] = rows.map((appointment) => ({
+      ...appointment,
+      startAt: formatTime(appointment.startAt),
+      endAt: formatTime(appointment.endAt),
+      date: new Date(appointment.startAt).toLocaleDateString(),
+    }));
+
+    return {
+      appointments,
+      totalCount: totalRow[0]?.total ?? 0,
+      statusCounts: buildStatusCounts(countsRows),
+    };
+  } catch (err) {
+    console.error("Failed to fetch appointments:", err);
+    throw new Error("Could not load appointments");
+  }
+}
+
+export async function cancelBooking(appointmentId: string) {
+  try {
+    await db
+      .update(appoinmentsTable)
+      .set({ status: "Cancelled", updatedAt: new Date() })
+      .where(eq(appoinmentsTable.id, appointmentId));
+    revalidatePath("/myAppointments");
+  } catch (err) {
+    console.error("Failed to cancel booking:", err);
+    throw new Error("Could not cancel booking");
+  }
+}
+
+export async function confirmBooking(appointmentId: string) {
+  try {
+    await db
+      .update(appoinmentsTable)
+      .set({ status: "Upcoming", updatedAt: new Date() })
+      .where(eq(appoinmentsTable.id, appointmentId));
+    revalidatePath("/myAppointments");
+  } catch (err) {
+    console.error("Failed to confirm booking:", err);
+    throw new Error("Could not confirm booking");
+  }
+}
+
+export async function updateBookingsToCompleted() {
+  const cutoff = new Date(Date.now() - 60_000); // current time minus 1 minute to account for any slight delays
+  await db
+    .update(appoinmentsTable)
+    .set({ status: "Completed", updatedAt: new Date() })
+    .where(
+      and(
+        lte(appoinmentsTable.startAt, cutoff),
+        inArray(appoinmentsTable.status, ["Upcoming"])
+      )
+    );
+}
+
+export async function updateExpiredPendingBookingsToCanceled() {
+  const cutoff = new Date(Date.now() - 60_000);
+
+  const expired = await db
+    .select({
+      startAt: appoinmentsTable.startAt,
+      endAt: appoinmentsTable.endAt,
+      email: UserTable.email,
+      name: UserTable.name,
+      businessName: ProviderTable.businessName,
+      serviceCategory: ProviderTable.serviceCategory,
+      serviceName: appoinmentsTable.serviceName,
+    })
+    .from(appoinmentsTable)
+    .innerJoin(UserTable, eq(appoinmentsTable.customerId, UserTable.id))
+    .innerJoin(ProviderTable, eq(appoinmentsTable.providerId, ProviderTable.userId))
+    .where(
+      and(
+        lte(appoinmentsTable.startAt, cutoff),
+        eq(appoinmentsTable.status, "Pending")
+      )
+    );
+
+  if (expired.length === 0) return;
+
+  await db
+    .update(appoinmentsTable)
+    .set({ status: "Cancelled", updatedAt: new Date() })
+    .where(
+      and(
+        lte(appoinmentsTable.startAt, cutoff),
+        eq(appoinmentsTable.status, "Pending")
+      )
+    );
+
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+  await Promise.all(
+    expired.map((appt) =>
+      fetch(new URL("/api/notificationCancelled", baseUrl).toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: appt.name,
+          email: appt.email,
+          startAt: appt.startAt.toISOString(),
+          endAt: appt.endAt.toISOString(),
+          businessName: appt.businessName,
+          serviceCategory: appt.serviceCategory,
+          ...(appt.serviceName ? { serviceName: appt.serviceName } : {}),
+        }),
+      }).catch((err) => console.error("Failed to send cancellation email:", err))
+    )
+  );
+}

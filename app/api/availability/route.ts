@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAvailableAppointments } from "@/app/book/actions/actions";
+import { getAvailableAppointments } from "@/app/(app)/book/actions/actions";
 
 
 export async function GET(req: Request) {

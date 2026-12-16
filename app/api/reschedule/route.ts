@@ -1,4 +1,4 @@
-import { ReschedulingSchema } from "@/app/book/[id]/schema";
+import { ReschedulingSchema } from "@/app/(app)/book/[id]/schema";
 import { db } from "@/drizzle/db";
 import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { NextResponse } from "next/server";
