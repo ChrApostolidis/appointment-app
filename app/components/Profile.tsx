@@ -1,13 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOut, type LucideIcon, MessageSquare, Moon, Sun } from "lucide-react";
+import { LogOut, type LucideIcon, MessageSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { logOut } from "@/auth/actions/actions";
 import { userType } from "../registerForms/components/LockedRegisterForm";
-import { useIsClient } from "./ui/dialog";
 import { Avatar, cx } from "./ui/ui";
 import UnreadBadge from "./UnreadBadge";
 import { moreLinks, profileLink } from "./shell/nav";
@@ -28,9 +26,6 @@ export default function Profile({
   onOpenMessages?: () => void;
 }) {
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useIsClient();
-  const isDark = mounted && resolvedTheme === "dark";
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -52,13 +47,6 @@ export default function Profile({
       ...(onOpenMessages
         ? [{ label: "Messages", icon: MessageSquare, onSelect: onOpenMessages, badge: unreadCount }]
         : []),
-    ],
-    [
-      {
-        label: "Toggle theme",
-        icon: isDark ? Sun : Moon,
-        onSelect: () => setTheme(isDark ? "light" : "dark"),
-      },
     ],
     [
       {

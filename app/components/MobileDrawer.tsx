@@ -10,7 +10,6 @@ import { SlideOver } from "./ui/extra";
 import { Logo } from "./ui/Logo";
 import { Avatar, ButtonLink, cx } from "./ui/ui";
 import UnreadBadge from "./UnreadBadge";
-import ThemeSwitcher from "./shell/ThemeSwitcher";
 import { isActive, moreLinks, profileLink, topLinks } from "./shell/nav";
 
 interface MobileDrawerProps {
@@ -112,7 +111,6 @@ export default function MobileDrawer({
         )}
 
         <div className="mt-auto space-y-3 border-t border-border-muted px-3 pt-4">
-          <ThemeSwitcher id="drawer-theme" />
           {user && (
             <button
               type="button"

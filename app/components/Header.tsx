@@ -10,7 +10,6 @@ import Profile from "./Profile";
 import NavMenu from "./NavMenu";
 import MobileDrawer from "./MobileDrawer";
 import CommandPalette, { type PaletteItem } from "./CommandPalette";
-import ThemeSwitcher from "./shell/ThemeSwitcher";
 import { moreLinks, profileLink, topLinks } from "./shell/nav";
 import { BurgerButton } from "./ui/extra";
 import { Logo } from "./ui/Logo";
@@ -189,10 +188,6 @@ export default function Header({ user }: { user: userType | null }) {
                 </span>
               </>
             )}
-
-            <div className="hidden md:block">
-              <ThemeSwitcher compact id="header-theme" />
-            </div>
 
             {user ? (
               <div className="hidden lg:block">
