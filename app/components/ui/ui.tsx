@@ -23,6 +23,7 @@ import {
   useId,
   useState,
 } from "react";
+import Image from "next/image";
 
 export function cx(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
@@ -416,7 +417,17 @@ export function Kbd({ children }: { children: ReactNode }) {
   );
 }
 
-export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
+export function Avatar({
+  name,
+  src,
+  size = "md",
+}: {
+  name: string;
+  /** An image to show instead of the initials. The initials come back if it fails to load. */
+  src?: string | null;
+  size?: "sm" | "md" | "lg";
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initials = name
     .split(" ")
     .filter((p) => /^[a-z]/i.test(p))
@@ -425,6 +436,19 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
     .join("")
     .toUpperCase();
   const s = size === "sm" ? "h-7 w-7 text-[11px]" : size === "lg" ? "h-14 w-14 text-lg" : "h-10 w-10 text-sm";
+  if (src && failedSrc !== src) {
+    const px = size === "sm" ? 28 : size === "lg" ? 56 : 40;
+    return (
+      <Image
+        src={src}
+        alt=""
+        width={px}
+        height={px}
+        className={cx("shrink-0 rounded-md object-cover", s)}
+        onError={() => setFailedSrc(src)}
+      />
+    );
+  }
   return (
     <div
       className={cx(

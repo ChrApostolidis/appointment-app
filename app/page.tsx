@@ -1,5 +1,6 @@
 import Header from "./components/Header";
 import { getCurrentUser } from "@/auth/currentUser";
+import { getUserLogoUrl } from "@/auth/userLogo";
 import HeroSection from "./marketingPageComponents/HeroSection";
 import SpecialistFinderBanner from "./components/SpecialistFinderBanner";
 import EventsStepper from "./marketingPageComponents/EventsStepper";
@@ -12,10 +13,11 @@ import UsersTestimonials from "./marketingPageComponents/UsersTestimonials";
 
 export default async function Home() {
   const currentUser = await getCurrentUser({ withFullUser: true });
+  const logoUrl = currentUser?.role === "provider" ? await getUserLogoUrl(currentUser.id) : null;
 
   return (
     <div className="bg-background">
-      <Header user={currentUser} />
+      <Header user={currentUser && { ...currentUser, logoUrl }} />
       <HeroSection user={currentUser}/>
       {currentUser && <SpecialistFinderBanner />}
       <EventsStepper />

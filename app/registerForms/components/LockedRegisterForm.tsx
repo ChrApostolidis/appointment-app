@@ -7,6 +7,7 @@ export interface userType {
   email: string;
   role: "user" | "provider" | "admin";
   id: string;
+  logoUrl?: string | null;
 }
 
 function LockedField({
