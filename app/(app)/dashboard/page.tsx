@@ -6,6 +6,7 @@ import { PageContainer } from "@/app/components/ui/PageContainer";
 import { ButtonLink, Panel, PanelHeader, PageHeader } from "@/app/components/ui/ui";
 import { StatCard } from "@/app/components/ui/extra";
 import RecentAppointments from "./components/RecentAppointments";
+import { formatPrice } from "@/lib/utils";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser({
@@ -23,7 +24,7 @@ export default async function DashboardPage() {
     { label: "Total Bookings", value: String(stats.total) },
     { label: "Upcoming", value: String(stats.upcoming) },
     { label: "Pending", value: String(stats.pending) },
-    { label: "Revenue", value: `$${(stats.revenue / 100).toFixed(0)}` },
+    { label: "Revenue", value: formatPrice(stats.revenue) },
   ];
 
   const breakdown = [

@@ -7,6 +7,7 @@ import { Service } from "@/drizzle/schema";
 import { Button, Toggle, Tooltip, cx } from "@/app/components/ui/ui";
 import { useToast } from "@/app/components/ui/Toast";
 import { deleteService, toggleService } from "../actions/serviceActions";
+import { formatPrice } from "@/lib/utils";
 
 type ServicesCardProps = {
   service: Service;
@@ -43,7 +44,7 @@ export default function ServicesCard({ service, onEdit }: ServicesCardProps) {
         )}
       </div>
       <span className={cx("font-mono text-sm text-foreground", !enabled && "opacity-60")}>
-        ${service.price}
+        {formatPrice(service.price)}
       </span>
       <div className="flex gap-1 transition-opacity focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
         <Tooltip label="Edit">

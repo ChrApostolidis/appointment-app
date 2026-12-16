@@ -11,6 +11,7 @@ import { singleProvider } from "../../actions/actions";
 import FailedModal from "./FailedModal";
 import { Service } from "@/drizzle/schema";
 import { formatTime } from "../../utils/helper";
+import { formatPrice } from "@/lib/utils";
 
 export type AppointmentSlot = {
   startAt: Date;
@@ -215,7 +216,7 @@ export default function ConfirmBookingSection({
                       )}
                     </span>
                     {s.price !== null && (
-                      <span className="text-sm font-medium text-foreground">${s.price}</span>
+                      <span className="text-sm font-medium text-foreground">{formatPrice(s.price)}</span>
                     )}
                   </button>
                 );
@@ -263,7 +264,7 @@ export default function ConfirmBookingSection({
               {selectedService && (
                 <div className="flex justify-between gap-4 border-t border-border-muted pt-2 font-medium">
                   <dt className="text-foreground">Price</dt>
-                  <dd className="text-foreground">${selectedService.price}</dd>
+                  <dd className="text-foreground">{formatPrice(selectedService.price)}</dd>
                 </div>
               )}
             </dl>

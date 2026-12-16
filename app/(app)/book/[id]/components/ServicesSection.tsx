@@ -8,6 +8,7 @@ import { Alert } from "@/app/components/ui/extra";
 import { startConversation } from "@/app/messages/actions/actions";
 import { openMessagesPanel } from "@/app/messages/events";
 import { Service } from "@/drizzle/schema";
+import { formatPrice } from "@/lib/utils";
 
 export default function ServiceSection({
   provider,
@@ -80,7 +81,7 @@ export default function ServiceSection({
                     <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>
                   )}
                 </div>
-                <span className="text-sm font-medium text-foreground">${s.price}</span>
+                <span className="text-sm font-medium text-foreground">{formatPrice(s.price)}</span>
               </li>
             ))}
           </ul>

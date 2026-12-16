@@ -97,7 +97,7 @@ export default function AddServiceModal({
           />
         </Field>
 
-        <Field label="Price ($) *" htmlFor="service-price" error={errors.price?.message}>
+        <Field label="Price (€) *" htmlFor="service-price" error={errors.price?.message}>
           <Input
             id="service-price"
             {...register("price", {

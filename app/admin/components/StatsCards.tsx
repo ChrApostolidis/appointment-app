@@ -1,5 +1,6 @@
 import { StatCard } from "@/app/components/ui/extra";
 import { AdminStats } from "../actions/adminActions";
+import { formatPrice } from "@/lib/utils";
 
 type StatsCardsProps = {
   stats: AdminStats;
@@ -13,7 +14,7 @@ export default function StatsCards({ stats }: StatsCardsProps) {
       label: "Appointments This Month",
       value: stats.appointmentsThisMonth.toLocaleString(),
     },
-    { label: "Revenue", value: `$${stats.revenue.toLocaleString()}` },
+    { label: "Revenue", value: formatPrice(stats.revenue) },
   ];
 
   return (
