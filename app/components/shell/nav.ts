@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   type LucideIcon,
   Scissors,
+  Settings,
   Store,
   User,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const calendar: ShellLink = { name: "Calendar", href: "/calendar", icon: Calenda
 const dashboard: ShellLink = { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard };
 const services: ShellLink = { name: "Services", href: "/providerServices", icon: Scissors };
 export const profileLink: ShellLink = { name: "My Profile", href: "/profile", icon: User };
+export const settingsLink: ShellLink = { name: "Settings", href: "/settings", icon: Settings };
 
 type Role = userType["role"] | undefined;
 

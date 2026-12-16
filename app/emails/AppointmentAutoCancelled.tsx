@@ -17,6 +17,10 @@ type AppointmentAutoCancelledProps = {
   serviceCategory: string;
   endAt: string;
   serviceName?: string;
+  /** Why it was cancelled, as the rest of the opening sentence. Defaults to the unconfirmed-booking reason. */
+  reason?: string;
+  /** Shown as an extra row when the email goes to the provider. */
+  customerName?: string;
 };
 
 const c = {
@@ -48,6 +52,8 @@ export default function AppointmentAutoCancelled({
   endAt,
   serviceCategory,
   serviceName,
+  reason = "unfortunately your appointment was automatically cancelled because the provider did not confirm it before the scheduled time",
+  customerName,
 }: AppointmentAutoCancelledProps) {
   const row = { margin: "0 0 8px", fontSize: "15px", color: c.foreground };
   const label = { color: c.muted };
@@ -89,9 +95,7 @@ export default function AppointmentAutoCancelled({
             </Heading>
 
             <Text style={{ margin: "0 0 16px", fontSize: "15px", lineHeight: "24px", color: c.muted }}>
-              Hi {name}, unfortunately your appointment was automatically
-              cancelled because the provider did not confirm it before the
-              scheduled time. Here are the details of the cancelled appointment:
+              Hi {name}, {reason}. Here are the details of the cancelled appointment:
             </Text>
 
             <Text
@@ -117,6 +121,12 @@ export default function AppointmentAutoCancelled({
                 marginBottom: "24px",
               }}
             >
+              {customerName && (
+                <Text style={row}>
+                  <span style={label}>Customer: </span>
+                  <strong>{customerName}</strong>
+                </Text>
+              )}
               <Text style={row}>
                 <span style={label}>Company Name: </span>
                 <strong>{businessName}</strong>

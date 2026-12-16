@@ -10,7 +10,7 @@ import { SlideOver } from "./ui/extra";
 import { Logo } from "./ui/Logo";
 import { Avatar, ButtonLink, cx } from "./ui/ui";
 import UnreadBadge from "./UnreadBadge";
-import { isActive, moreLinks, profileLink, topLinks } from "./shell/nav";
+import { isActive, moreLinks, profileLink, settingsLink, topLinks } from "./shell/nav";
 
 interface MobileDrawerProps {
   user: userType | null;
@@ -35,7 +35,7 @@ export default function MobileDrawer({
 }: MobileDrawerProps) {
   const pathname = usePathname();
   const [loggingOut, setLoggingOut] = useState(false);
-  const pages = user ? [...topLinks(user.role), ...moreLinks(user.role), profileLink] : [];
+  const pages = user ? [...topLinks(user.role), ...moreLinks(user.role), profileLink, settingsLink] : [];
 
   return (
     <SlideOver
@@ -50,7 +50,7 @@ export default function MobileDrawer({
         {user ? (
           <>
             <div className="flex items-center gap-3 px-3 py-2">
-              <Avatar name={user.name} />
+              <Avatar name={user.name} src={user.logoUrl} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-foreground">{user.name}</p>
                 <p className="truncate text-xs text-muted-foreground">{user.email}</p>

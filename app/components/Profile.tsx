@@ -8,7 +8,7 @@ import { logOut } from "@/auth/actions/actions";
 import { userType } from "../registerForms/components/LockedRegisterForm";
 import { Avatar, cx } from "./ui/ui";
 import UnreadBadge from "./UnreadBadge";
-import { moreLinks, profileLink } from "./shell/nav";
+import { moreLinks, profileLink, settingsLink } from "./shell/nav";
 
 type Item = { label: string; icon: LucideIcon; onSelect: () => void; danger?: boolean; disabled?: boolean; badge?: number };
 
@@ -39,6 +39,7 @@ export default function Profile({
   const items: Item[][] = [
     [
       { label: profileLink.name, icon: profileLink.icon, onSelect: () => router.push(profileLink.href) },
+      { label: settingsLink.name, icon: settingsLink.icon, onSelect: () => router.push(settingsLink.href) },
       ...moreLinks(user.role).map((l) => ({
         label: l.name,
         icon: l.icon,
@@ -115,7 +116,7 @@ export default function Profile({
         }
         className="relative flex cursor-pointer rounded-md"
       >
-        <Avatar name={user.name} size="sm" />
+        <Avatar name={user.name} src={user.logoUrl} size="sm" />
         <UnreadBadge count={unreadCount} className="absolute -top-2 -right-2" />
       </button>
 

@@ -10,7 +10,7 @@ import Profile from "./Profile";
 import NavMenu from "./NavMenu";
 import MobileDrawer from "./MobileDrawer";
 import CommandPalette, { type PaletteItem } from "./CommandPalette";
-import { moreLinks, profileLink, topLinks } from "./shell/nav";
+import { moreLinks, profileLink, settingsLink, topLinks } from "./shell/nav";
 import { BurgerButton } from "./ui/extra";
 import { Logo } from "./ui/Logo";
 import { useIsClient } from "./ui/dialog";
@@ -119,7 +119,7 @@ export default function Header({ user }: { user: userType | null }) {
 
   const paletteItems = useMemo<PaletteItem[]>(() => {
     if (!user) return [];
-    const pages = [...topLinks(user.role), ...moreLinks(user.role), profileLink];
+    const pages = [...topLinks(user.role), ...moreLinks(user.role), profileLink, settingsLink];
     const items: PaletteItem[] = pages.map((l) => ({
       id: l.href,
       group: "Go to",

@@ -16,7 +16,6 @@ import { userType } from "@/app/registerForms/components/LockedRegisterForm";
 import { Modal } from "@/app/components/ui/Modal";
 import { useToast } from "@/app/components/ui/Toast";
 import { updateCustomerProfile } from "../actions/profileActions";
-import AppearancePanel from "./AppearancePanel";
 
 type CustomerProfileProps = {
   customer: {
@@ -164,7 +163,6 @@ export default function CustomerProfile({
         </form>
       </Modal>
     </Panel>
-    <AppearancePanel />
     </div>
   );
 }

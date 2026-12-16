@@ -45,8 +45,11 @@ async function _getCurrentUser({
 
   if (withFullUser) {
     const fullUser = await getUserFromDb(user.id)
-    // This should never happen
-    if (fullUser == null) throw new Error("User not found in database")
+    // The account was deleted while this session was still open (another device): treat it as signed out.
+    if (fullUser == null) {
+      if (redirectIfNotFound) return redirect("/authPage")
+      return null
+    }
     return fullUser
   }
 

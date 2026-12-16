@@ -2,7 +2,6 @@ import Image from "next/image";
 import { Avatar, Panel, PanelHeader, PanelRow } from "@/app/components/ui/ui";
 import WorkingHours from "../components/WorkingHours";
 import ClosedDates from "../components/ClosedDates";
-import AppearancePanel from "./AppearancePanel";
 import { FullProviderData } from "../actions/profileActions";
 import { StoredWeeklyHours } from "@/drizzle/schema";
 
@@ -67,7 +66,6 @@ export default function ProviderProfile({
       </Panel>
       <WorkingHours data={data} />
       <ClosedDates initialDates={closedDates} />
-      <AppearancePanel />
     </div>
   );
 }
