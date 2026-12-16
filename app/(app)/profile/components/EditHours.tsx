@@ -59,7 +59,7 @@ export default function EditHours({
 
   return (
     <>
-      <div className="overflow-hidden rounded-md border border-border">
+      <div className="rounded-md border border-border">
         {orderedDayNames.map((day) => (
           <div
             key={day}

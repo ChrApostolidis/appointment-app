@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, LucideIcon, MoreHorizontal, Search } from "lucide-react";
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button, ButtonProps, cx } from "./ui";
 
 /** The trigger: the first focusable element in the wrapper that is not inside the open menu. */
@@ -64,10 +64,29 @@ function MenuSurface({
   className?: string;
   children: ReactNode;
 }) {
+  const surfaceRef = useRef<HTMLDivElement>(null);
+
+  // Opens upward when the list would run past the bottom of the screen and there is more room above.
+  useLayoutEffect(() => {
+    const el = surfaceRef.current;
+    const anchor = el?.offsetParent;
+    if (!open || !el || !anchor) return;
+    const box = anchor.getBoundingClientRect();
+    const below = window.innerHeight - box.bottom;
+    if (el.offsetHeight + 12 > below && box.top > below) {
+      el.style.top = "auto";
+      el.style.bottom = "100%";
+      el.style.marginTop = "0";
+      el.style.marginBottom = "6px";
+      el.style.transformOrigin = align === "left" ? "bottom left" : "bottom right";
+    }
+  }, [open, align]);
+
   return (
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={surfaceRef}
           role="menu"
           initial={{ opacity: 0, y: -4, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
