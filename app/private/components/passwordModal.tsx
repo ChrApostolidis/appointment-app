@@ -8,7 +8,6 @@ export default function PasswordModal({isOpen, onClose, children}: {isOpen: bool
       open={isOpen}
       onClose={onClose}
       title="Admin Pass"
-      description="Put the 6-digit passcode to access this section."
       size="sm"
     >
       {children}

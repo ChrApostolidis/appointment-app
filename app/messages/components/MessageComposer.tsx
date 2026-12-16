@@ -84,18 +84,13 @@ export default function MessageComposer({
           onClick={submit}
         />
       </div>
-      <div className="mt-1 flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
-        <span>Enter to send, Shift + Enter for a new line</span>
-        {text.length > COUNTER_THRESHOLD && (
-          <span
-            className={
-              text.length >= MAX_MESSAGE_LENGTH ? "text-danger" : undefined
-            }
-          >
+      {text.length > COUNTER_THRESHOLD && (
+        <div className="mt-1 flex justify-end px-1 text-[11px] text-muted-foreground">
+          <span className={text.length >= MAX_MESSAGE_LENGTH ? "text-danger" : undefined}>
             {text.length}/{MAX_MESSAGE_LENGTH}
           </span>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

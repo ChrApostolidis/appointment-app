@@ -5,7 +5,7 @@ import { CornerDownLeft, type LucideIcon, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDialog, useIsClient } from "./ui/dialog";
-import { cx, Kbd } from "./ui/ui";
+import { cx } from "./ui/ui";
 
 export type PaletteItem = {
   id: string;
@@ -144,18 +144,6 @@ export default function CommandPalette({
                     </div>
                   );
                 })}
-              </div>
-              <div className="flex items-center gap-4 border-t border-border bg-surface px-4 py-2 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <Kbd>↑</Kbd>
-                  <Kbd>↓</Kbd> Move
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Kbd>↵</Kbd> Select
-                </span>
-                <span className="ml-auto flex items-center gap-1.5">
-                  <Kbd>Esc</Kbd> Close
-                </span>
               </div>
             </motion.div>
           </div>
