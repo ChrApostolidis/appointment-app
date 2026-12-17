@@ -52,7 +52,7 @@ export default async function ProfilePage() {
     <>
       <PageContainer size="narrow">
         <PageHeader title="Profile" subtitle="Your account details." />
-        <CustomerProfile customer={customer} currentUser={currentUser} />
+        <CustomerProfile customer={customer} />
       </PageContainer>
     </>
   );

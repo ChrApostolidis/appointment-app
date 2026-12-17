@@ -18,6 +18,8 @@ interface UploadFeatureProps {
   disabled?: boolean;
   /** Shown in the file row while the upload runs, e.g. "Uploading logo...". */
   busyLabel?: string;
+  /** The logo already saved. Shown with a Replace button until a new file is picked. */
+  currentUrl?: string | null;
 }
 
 /** Built from the kit FileUpload pattern (I10), which is a demo without props. */
@@ -28,6 +30,7 @@ export default function UploadFeature({
   onRemove,
   disabled,
   busyLabel,
+  currentUrl,
 }: UploadFeatureProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -106,6 +109,19 @@ export default function UploadFeature({
               onRemove();
             }}
           />
+        </div>
+      ) : currentUrl ? (
+        <div className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md border border-border bg-surface-sunken">
+            <Image src={currentUrl} alt="Current logo" className="object-cover" fill sizes="56px" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium text-foreground">Current logo</div>
+            <div className="text-xs text-muted-foreground">Pick a new image to replace it.</div>
+          </div>
+          <Button size="sm" disabled={disabled} onClick={() => input.current?.click()}>
+            Replace
+          </Button>
         </div>
       ) : (
         <button

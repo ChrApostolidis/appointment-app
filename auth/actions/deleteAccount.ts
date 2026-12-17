@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, asc, eq, gt, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { Resend } from "resend";
 import { db } from "@/drizzle/db";
 import { appoinmentsTable, conversationsTable, logoInfoTable, ProviderTable, UserTable } from "@/drizzle/schema";
@@ -12,16 +11,9 @@ import AppointmentAutoCancelled from "@/app/emails/AppointmentAutoCancelled";
 import { getCurrentUser } from "../currentUser";
 import { comparePasswords } from "../core/passwordHasher";
 import { removeUserFromSession } from "../core/session";
+import { deleteUploadedLogo } from "@/lib/logoStorage";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-
-const s3 = new S3Client({
-  region: process.env.AWS_REGION!,
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-  },
-});
 
 const ACTIVE_STATUSES = ["Upcoming", "Pending"];
 
@@ -88,15 +80,6 @@ export async function getUpcomingBookings(): Promise<UpcomingBooking[]> {
 }
 
 /** The S3 key of a logo this app uploaded, or null for anything else (seeded images, other hosts). */
-function uploadedLogoKey(logoUrl: string) {
-  const bucket = process.env.AWS_BUCKET_NAME;
-  if (!bucket) return null;
-  const prefix = `https://${bucket}.s3.${process.env.AWS_REGION}.amazonaws.com/`;
-  if (!logoUrl.startsWith(prefix)) return null;
-  const key = logoUrl.slice(prefix.length);
-  // Upload keys are 32 random bytes in hex.
-  return /^[a-f0-9]{64}$/.test(key) ? key : null;
-}
 
 export async function deleteAccount(password: string): Promise<string | undefined> {
   const current = await getCurrentUser();
@@ -171,10 +154,7 @@ export async function deleteAccount(password: string): Promise<string | undefine
       });
   });
 
-  const files = logos
-    .map((l) => uploadedLogoKey(l.logoUrl))
-    .filter((key): key is string => key !== null)
-    .map((key) => s3.send(new DeleteObjectCommand({ Bucket: process.env.AWS_BUCKET_NAME!, Key: key })));
+  const files = logos.map((l) => deleteUploadedLogo(l.logoUrl));
 
   const results = await Promise.allSettled([...emails, ...files]);
   for (const r of results) {

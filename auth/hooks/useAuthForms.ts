@@ -14,8 +14,7 @@ import {
   signIn,
   signUp,
 } from "@/auth/actions/actions";
-import { getSignedURL } from "@/auth/actions/uploadActions";
-import { computeSHA256 } from "../utils/helper";
+import { uploadLogo, type UploadedLogo } from "../utils/uploadLogo";
 
 export function useAuthForms() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -58,6 +57,7 @@ export function useAuthForms() {
       businessName: "",
       serviceCategory: "",
       description: "",
+      location: "",
     },
     resolver: zodResolver(completeSignUpProviderSchema),
   });
@@ -65,7 +65,7 @@ export function useAuthForms() {
   const handleCompleteSignUpAsCustomer = useForm<
     z.infer<typeof completeSignUpCustomerSchema>
   >({
-    defaultValues: { userId: "", interests: "" },
+    defaultValues: { userId: "", interests: "", location: "" },
     resolver: zodResolver(completeSignUpCustomerSchema),
   });
 
@@ -107,51 +107,15 @@ export function useAuthForms() {
   }
 
   // Upload image to S3
-  async function uploadImageToS3(
-    file: File
-  ): Promise<{ logoId: string; logoUrl: string } | null> {
-    try {
-      setStatusMessage("Uploading logo...");
-
-      const checksum = await computeSHA256(file);
-
-      const signedUrlResponse = await getSignedURL(
-        file.type,
-        file.size,
-        checksum
-      );
-
-      if (signedUrlResponse.failure) {
-        setError(signedUrlResponse.failure);
-        setStatusMessage("");
-        return null;
-      }
-
-      if (!signedUrlResponse.success) {
-        setError("Failed to get signed URL");
-        setStatusMessage("");
-        return null;
-      }
-
-      const { url, key, logoUrl } = signedUrlResponse.success;
-
-      const uploadResponse = await fetch(url, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error("Failed to upload");
-      }
-
-      return { logoId: key, logoUrl: logoUrl };
-    } catch (err) {
-      console.error(err);
-      setError("Upload failed. Please try again.");
+  async function uploadImageToS3(file: File): Promise<UploadedLogo | null> {
+    setStatusMessage("Uploading logo...");
+    const result = await uploadLogo(file);
+    if ("error" in result) {
+      setError(result.error);
       setStatusMessage("");
       return null;
     }
+    return result;
   }
 
   const toggleMode = () => setIsSignUp(!isSignUp);

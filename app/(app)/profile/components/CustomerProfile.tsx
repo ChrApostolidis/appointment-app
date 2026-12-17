@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 import {
   Avatar,
@@ -11,8 +12,6 @@ import {
   PanelRow,
 } from "@/app/components/ui/ui";
 import { Field, Alert } from "@/app/components/ui/extra";
-import { notFound } from "next/navigation";
-import { userType } from "@/app/registerForms/components/LockedRegisterForm";
 import { Modal } from "@/app/components/ui/Modal";
 import { useToast } from "@/app/components/ui/Toast";
 import { updateCustomerProfile } from "../actions/profileActions";
@@ -22,147 +21,134 @@ type CustomerProfileProps = {
     name: string;
     email: string;
     interests: string | null;
+    location: string;
     createdAt: Date;
   };
-  currentUser: userType;
 };
 
-export default function CustomerProfile({
-  customer,
-  currentUser,
-}: CustomerProfileProps) {
+export default function CustomerProfile({ customer }: CustomerProfileProps) {
   const toast = useToast();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  if (!customer) return notFound();
-  if (!currentUser) return notFound();
+  const close = () => {
+    setIsOpen(false);
+    setError(null);
+  };
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const rawName = (formData.get("name") as string).trim();
-    const rawEmail = (formData.get("email") as string).trim();
-    const userId = currentUser?.id;
+    const form = new FormData(e.currentTarget);
+    const values = {
+      name: String(form.get("name") ?? "").trim(),
+      email: String(form.get("email") ?? "").trim(),
+      location: String(form.get("location") ?? "").trim(),
+    };
 
-    if (!userId) {
-      setError("You must be logged in to update your profile");
+    if (
+      values.name === customer.name &&
+      values.email === customer.email &&
+      values.location === customer.location
+    ) {
+      close();
       return;
     }
 
-    const name = rawName || customer.name;
-    const email = rawEmail || customer.email;
-
-    if (name === customer.name && email === customer.email) {
-      setError("No changes made");
-      return;
-    }
-
-    startTransition(() => {
-      updateCustomerProfile({
-        name,
-        email,
-        userId,
-      }).then((res) => {
-        if (res?.error) {
-          setError(res.error);
-        } else {
-          setIsOpen(false);
-          setError(null);
-          toast({ variant: "success", title: "Profile updated" });
-        }
-      });
+    startTransition(async () => {
+      const res = await updateCustomerProfile(values);
+      if ("error" in res) {
+        setError(res.error);
+        return;
+      }
+      close();
+      toast({ variant: "success", title: "Profile updated" });
+      router.refresh();
     });
   };
 
   return (
     <div className="space-y-5">
-    <Panel>
-      <PanelHeader
-        title="Profile"
-        action={
-          <Button
-            size="xs"
-            icon={Pencil}
-            onClick={() => {
-              setIsOpen(true);
-              setError(null);
-            }}
-          >
-            Edit profile
-          </Button>
-        }
-      />
-      <PanelRow label="Photo">
-        <Avatar name={customer.name} size="lg" />
-      </PanelRow>
-      <PanelRow label="Full name">
-        <span className="text-sm text-foreground md:text-right">
-          {customer.name ?? "Customer Name"}
-        </span>
-      </PanelRow>
-      <PanelRow label="Email">
-        <span className="text-sm text-foreground break-all md:text-right">
-          {customer.email ?? "Customer Email"}
-        </span>
-      </PanelRow>
-      <PanelRow label="Location">
-        <span className="text-sm text-foreground md:text-right">
-          Thessaloniki
-        </span>
-      </PanelRow>
-      <PanelRow label="Member since">
-        <span className="text-sm text-foreground md:text-right">
-          {new Date(customer.createdAt).getFullYear()}
-        </span>
-      </PanelRow>
+      <Panel>
+        <PanelHeader
+          title="Profile"
+          action={
+            <Button size="xs" icon={Pencil} onClick={() => setIsOpen(true)}>
+              Edit profile
+            </Button>
+          }
+        />
+        <PanelRow label="Photo">
+          <Avatar name={customer.name} size="lg" />
+        </PanelRow>
+        <PanelRow label="Full name">
+          <span className="text-sm text-foreground md:text-right">{customer.name}</span>
+        </PanelRow>
+        <PanelRow label="Email">
+          <span className="text-sm text-foreground break-all md:text-right">{customer.email}</span>
+        </PanelRow>
+        <PanelRow label="Location">
+          <span className="text-sm text-foreground md:text-right">{customer.location}</span>
+        </PanelRow>
+        <PanelRow label="Member since">
+          <span className="text-sm text-foreground md:text-right">
+            {new Date(customer.createdAt).getFullYear()}
+          </span>
+        </PanelRow>
+      </Panel>
 
       <Modal
         open={isOpen}
-        onClose={() => {
-          setIsOpen(false);
-          setError(null);
-        }}
+        onClose={close}
         title="Edit profile"
         footer={
-          <Button
-            variant="primary"
-            type="submit"
-            form="edit-customer-profile"
-            disabled={isPending}
-          >
-            {isPending ? "Updating..." : "Update changes"}
-          </Button>
+          <>
+            <Button onClick={close} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" form="edit-customer-profile" disabled={isPending}>
+              {isPending ? "Saving…" : "Save changes"}
+            </Button>
+          </>
         }
       >
-        <form
-          id="edit-customer-profile"
-          className="space-y-4"
-          onSubmit={onSubmit}
-        >
+        <form id="edit-customer-profile" className="space-y-4" onSubmit={onSubmit}>
           {error && <Alert variant="danger">{error}</Alert>}
-          <Field label="Name" htmlFor="profile-name">
+          <Field label="Full name" htmlFor="profile-name">
             <Input
               id="profile-name"
-              type="text"
               name="name"
-              placeholder={customer.name}
+              type="text"
+              defaultValue={customer.name}
               autoComplete="name"
+              maxLength={50}
+              required
             />
           </Field>
           <Field label="Email" htmlFor="profile-email">
             <Input
               id="profile-email"
-              type="email"
               name="email"
-              placeholder={customer.email}
+              type="email"
+              defaultValue={customer.email}
               autoComplete="email"
+              required
+            />
+          </Field>
+          <Field label="Location" help="Your city, for example Thessaloniki, Greece." htmlFor="profile-location">
+            <Input
+              id="profile-location"
+              name="location"
+              type="text"
+              defaultValue={customer.location}
+              autoComplete="address-level2"
+              maxLength={100}
+              required
             />
           </Field>
         </form>
       </Modal>
-    </Panel>
     </div>
   );
 }

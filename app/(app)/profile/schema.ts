@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { locationSchema } from "@/auth/schema";
+import { categories } from "@/app/registerForms/data";
 
 const DAY_NAMES = [
   "monday",
@@ -98,8 +100,21 @@ function toMinutes(value: string) {
   return hours * 60 + minutes;
 }
 
-export const updateCustomerProfileSchema = z.object({
-  name: z.string().min(5, "Full name is required"),
+const accountFields = {
+  name: z.string().trim().min(5, "Full name must be at least 5 characters").max(50, "Full name must be 50 characters or less"),
   email: z.email("Invalid email address"),
-  userId: z.string(),
+  location: locationSchema,
+};
+
+export const updateCustomerProfileSchema = z.object(accountFields);
+
+const categoryNames = categories.map((c) => c.name);
+
+export const updateProviderProfileSchema = z.object({
+  ...accountFields,
+  businessName: z.string().trim().min(5, "Business name must be at least 5 characters").max(100, "Business name must be 100 characters or less"),
+  serviceCategory: z.string().refine((c) => categoryNames.includes(c), "Choose a profession from the list"),
+  description: z.string().trim().min(10, "Description must be at least 10 characters").max(250, "Description must be 250 characters or less"),
+  /** A logo the browser just uploaded to S3. Leave it out to keep the current one. */
+  logo: z.object({ logoId: z.string(), logoUrl: z.url() }).optional(),
 });

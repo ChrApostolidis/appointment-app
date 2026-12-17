@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Avatar, Panel, PanelHeader, PanelRow } from "@/app/components/ui/ui";
 import WorkingHours from "../components/WorkingHours";
 import ClosedDates from "../components/ClosedDates";
+import EditProviderProfile from "./EditProviderProfile";
 import { FullProviderData } from "../actions/profileActions";
 import { StoredWeeklyHours } from "@/drizzle/schema";
 
@@ -19,7 +20,7 @@ export default function ProviderProfile({
   return (
     <div className="space-y-5">
       <Panel>
-        <PanelHeader title="Profile" />
+        <PanelHeader title="Profile" action={<EditProviderProfile provider={provider} />} />
         <PanelRow label="Logo">
           {provider.logoUrl ? (
             <Image
@@ -48,6 +49,11 @@ export default function ProviderProfile({
             {provider.description || "No description yet."}
           </span>
         </PanelRow>
+        <PanelRow label="Your name">
+          <span className="text-sm text-foreground md:text-right">
+            {provider.name}
+          </span>
+        </PanelRow>
         <PanelRow label="Email">
           <span className="text-sm text-foreground break-all md:text-right">
             {provider.email}
@@ -55,7 +61,7 @@ export default function ProviderProfile({
         </PanelRow>
         <PanelRow label="Location">
           <span className="text-sm text-foreground md:text-right">
-            Thessaloniki
+            {provider.location}
           </span>
         </PanelRow>
         <PanelRow label="Member since">

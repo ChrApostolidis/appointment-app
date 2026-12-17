@@ -9,19 +9,23 @@ import {
   ProviderTable,
   UserTable,
 } from "@/drizzle/schema";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import {
   NormalizedHourRow,
   updateCustomerProfileSchema,
+  updateProviderProfileSchema,
   validateAndNormalizeHours,
 } from "../schema";
+import { deleteUploadedLogo, uploadedLogoKey } from "@/lib/logoStorage";
 import { rowsToWeeklyHours } from "../utils/helper";
-import z from "zod";
 
 export type FullProviderData = {
+  name: string;
   businessName: string;
   serviceCategory: string;
   description: string | null;
+  location: string;
   email: string;
   logoUrl: string | null;
   createdAt: Date;
@@ -33,9 +37,11 @@ export async function getFullProviderDataById(
   try {
     const provider = await db
       .select({
+        name: UserTable.name,
         businessName: ProviderTable.businessName,
         serviceCategory: ProviderTable.serviceCategory,
         description: ProviderTable.description,
+        location: ProviderTable.location,
         email: UserTable.email,
         logoUrl: logoInfoTable.logoUrl,
         createdAt: ProviderTable.createdAt,
@@ -62,6 +68,7 @@ export async function getCustomerDataById(customerId: string) {
         name: UserTable.name,
         email: UserTable.email,
         interests: CustomerTable.interests,
+        location: CustomerTable.location,
         createdAt: UserTable.createdAt,
       })
       .from(UserTable)
@@ -75,47 +82,86 @@ export async function getCustomerDataById(customerId: string) {
   }
 }
 
-export async function updateCustomerProfile(
-  unsafeData: z.infer<typeof updateCustomerProfileSchema>
-) {
-  const { success, data } = updateCustomerProfileSchema.safeParse(unsafeData);
+type ProfileResult = { error: string } | { success: true };
 
-  if (!success) return { error: "Unable to update user account" };
+/** True when another account already uses this email. */
+async function emailTaken(email: string, userId: string) {
+  const other = await db
+    .select({ id: UserTable.id })
+    .from(UserTable)
+    .where(and(eq(UserTable.email, email), ne(UserTable.id, userId)))
+    .limit(1);
+  return other.length > 0;
+}
 
-  const { name, email, userId } = data;
+export async function updateCustomerProfile(unsafeData: unknown): Promise<ProfileResult> {
+  const parsed = updateCustomerProfileSchema.safeParse(unsafeData);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again" };
+  const { name, email, location } = parsed.data;
 
-  if (!userId) {
-    throw new Response("Unauthorized", { status: 401 });
-  }
-
-  let existingUser;
-
-  try {
-    existingUser = await db.query.UserTable.findFirst({
-      where: eq(UserTable.email, data.email),
-    });
-  } catch (err) {
-    console.error("DB query failed:", err);
-    return { error: "Database unavailable. Try again later." };
-  }
-
-  if (existingUser && existingUser.id !== userId) {
-    return { error: "Email already in use" };
-  }
+  // The user always comes from the session, never from the form.
+  const user = await getCurrentUser();
+  if (!user || user.role !== "user") return { error: "You must be signed in as a customer" };
 
   try {
-    await db
-      .update(UserTable)
-      .set({
-        name: name,
-        email: email,
-      })
-      .where(eq(UserTable.id, userId));
-    return { success: true };
+    if (await emailTaken(email, user.id)) return { error: "Email already in use" };
+    await db.update(UserTable).set({ name, email }).where(eq(UserTable.id, user.id));
+    await db.update(CustomerTable).set({ location }).where(eq(CustomerTable.userId, user.id));
   } catch (error) {
     console.error("Error updating customer profile:", error);
-    throw new Response("Internal Server Error", { status: 500 });
+    return { error: "Could not save your profile. Try again later." };
   }
+
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+export async function updateProviderProfile(unsafeData: unknown): Promise<ProfileResult> {
+  const parsed = updateProviderProfileSchema.safeParse(unsafeData);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again" };
+  const { name, email, location, businessName, serviceCategory, description, logo } = parsed.data;
+
+  const user = await getCurrentUser();
+  if (!user || user.role !== "provider") return { error: "You must be signed in as a provider" };
+
+  // Only accept a logo this app uploaded to its own bucket, under the key it was given.
+  if (logo && uploadedLogoKey(logo.logoUrl) !== logo.logoId) return { error: "That logo upload is not valid" };
+
+  let oldLogo: { logoId: string; logoUrl: string } | undefined;
+  try {
+    if (await emailTaken(email, user.id)) return { error: "Email already in use" };
+
+    if (logo) {
+      [oldLogo] = await db
+        .select({ logoId: logoInfoTable.logoId, logoUrl: logoInfoTable.logoUrl })
+        .from(ProviderTable)
+        .innerJoin(logoInfoTable, eq(ProviderTable.logoId, logoInfoTable.logoId))
+        .where(eq(ProviderTable.userId, user.id))
+        .limit(1);
+      await db.insert(logoInfoTable).values({ logoId: logo.logoId, logoUrl: logo.logoUrl, userId: user.id });
+    }
+
+    await db.update(UserTable).set({ name, email }).where(eq(UserTable.id, user.id));
+    await db
+      .update(ProviderTable)
+      .set({ businessName, serviceCategory, description, location, ...(logo ? { logoId: logo.logoId } : {}) })
+      .where(eq(ProviderTable.userId, user.id));
+
+    if (oldLogo && oldLogo.logoId !== logo?.logoId) {
+      await db.delete(logoInfoTable).where(eq(logoInfoTable.logoId, oldLogo.logoId));
+    }
+  } catch (error) {
+    console.error("Error updating provider profile:", error);
+    return { error: "Could not save your profile. Try again later." };
+  }
+
+  // The new logo is saved; removing the old file is cleanup and must not fail the save.
+  if (oldLogo) {
+    await deleteUploadedLogo(oldLogo.logoUrl).catch((err) => console.error("Old logo cleanup failed", err));
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
 }
 
 export async function updateProviderWorkingHours(payload: unknown) {
