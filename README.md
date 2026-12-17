@@ -1,106 +1,225 @@
-# 🗓️AppointMe
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/wordmark-white.svg">
+    <img src="docs/media/wordmark-color.svg" alt="AppointMe" width="420">
+  </picture>
+</p>
+<p align="center">A booking platform where customers describe their problem, get matched to the right kind of provider, and book a time that is really free.</p>
+<p align="center"><a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a></p>
 
-> Providers join AppointMe so we can handle their availability, bookings, and client updates, and customers trust us to match them with the right verified provider for whatever service they need.
+<p align="center"><img src="docs/media/book.png" alt="The Book page: the AI specialist finder above a list of providers, each with its next free time" width="100%"></p>
 
-## The Problem It Solves
-Almost everyone has been through a bad booking experience: calling a business three times with no answer, trading messages for a day to find a free slot, or showing up only to learn the appointment was never written down.
+## Contents
 
-It happens because many people who offer a service, from barbers and personal trainers to tutors, therapists and freelancers, still take bookings by phone, text message or DM. That causes the same problems over and over:
-- **Time lost on back-and-forth:** Owners spend part of their day answering "are you free on Tuesday?" instead of doing the work they're paid for.
-- **Double bookings and no-shows:** Without one shared schedule, two customers can end up with the same time slot, and nobody gets a reminder.
-- **Hard to find the right provider:** Customers have no easy way to compare providers, see what they offer, and check when they're actually available.
-
-AppointMe puts all of this in one place. Providers set their working hours once, and customers can only book times that are really free. Both sides get an email confirmation automatically, customers can browse and filter providers by the service they need, and any questions before or after a booking happen in a built-in chat instead of scattered texts and DMs.
+- [Why I Built It](#why-i-built-it)
+- [The Problem It Solves](#the-problem-it-solves)
+- [Quick Start](#quick-start)
+- [Features](#features)
+- [Technical Decisions](#technical-decisions)
+- [Architecture](#architecture)
+- [Screenshots](#screenshots)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Roadmap](#roadmap)
+- [License](#license)
 
 ## Why I Built It
+
 I wanted to build something that works like a real product, not a tutorial exercise. A booking platform was a good fit because it's a problem people deal with every day, and it has two kinds of users (providers and customers) who need different things from the same app.
 
-I also used the project to go deeper in three areas:
+### What I set out to get better at
+
 - **Software architecture:** Organizing a growing codebase so each feature (booking, profiles, availability) lives in its own place and can change without breaking the others.
-- **Database design:** Modeling providers, clients, working hours and appointments so the data stays consistent and the scheduling rules that prevent double bookings are enforced properly.
+- **Database design:** Modeling providers, clients, working hours and appointments so the data stays consistent and the scheduling rules are enforced properly.
 - **TypeScript:** Writing the whole app in strict TypeScript, from the database to the UI, so many mistakes are caught before the code ever runs.
 
 The goal was to take an idea from a blank page to a working application and to make, and be able to explain, the technical decisions along the way.
 
-## Key Features
-- **Dual-role onboarding:** Guided, validated forms route each user into either the provider or client flow, storing their profile details and unlocking the right experience once onboarding is finished.
-- **Availability engine:** Providers configure weekly working hours that are normalized into JSON, enabling fast conflict checks and flexible business hours per weekday.
-- **Booking workflow:** Clients browse provider cards, filter by specialty, and reserve one-hour slots, server actions prevent double booking and send confirmations instantly.
-- **Customer–provider chat:** Customers message any provider straight from their profile page, and providers reply from a slide-in panel opened from the account menu. An unread badge on the avatar shows how many replies are waiting, and messages appear instantly for the sender while the recipient's view updates every few seconds.
-- **Transactional communications:** React Email templates plus Resend power welcome and booking notification emails without managing SMTP infrastructure.
-- **Asset pipeline:** Providers upload brand imagery through AWS S3 pre-signed URLs, letting the browser stream uploads directly while keeping credentials server-side.
-- **Secure sessions:** Passwords are Scrypt-hashed with per-user salts and session state lives in Upstash Redis for stateless server deployments.
+## The Problem It Solves
+
+Almost everyone has been through a bad booking experience: calling a business three times with no answer, trading messages for a day to find a free slot, or showing up only to learn the appointment was never written down.
+
+It happens because many people who offer a service, from barbers and personal trainers to tutors, therapists and freelancers, still take bookings by phone, text message or DM. That causes the same problems over and over:
+
+- **Time lost on back-and-forth:** Owners spend part of their day answering "are you free on Tuesday?" instead of doing the work they're paid for.
+- **Double bookings and no-shows:** Without one shared schedule, two customers can end up with the same time slot, and nobody gets a reminder.
+- **Hard to find the right provider:** Customers have no easy way to compare providers, see what they offer, and check when they're actually available.
+
+AppointMe puts all of this in one place. Providers set their working hours once, and customers can only pick times that are really free. Customers who don't know what kind of professional they need can describe the problem in a sentence and get a suggestion. Both sides get emails when a booking changes, and any questions before or after a booking happen in a built-in chat instead of scattered texts and DMs.
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 24 and npm
+- A PostgreSQL database (Neon in production)
+- An Upstash Redis database for sessions
+- An AWS S3 bucket for provider logos
+- A Resend API key for email
+- A Google Gemini API key for the specialist finder
+
+### Run it locally
+
+```bash
+git clone https://github.com/ChrApostolidis/appointment-app.git
+cd appointment-app
+npm install          # install dependencies
+npm run db:migrate   # create the tables
+npm run dev          # start Next.js on http://localhost:3000
+```
+
+Create a `.env` file in the project root with these variables:
+
+| Variable | What it's for |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Redis for sessions |
+| `AWS_REGION`, `AWS_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 bucket for provider logos |
+| `RESEND_API_KEY` | Sending email |
+| `GEMINI_API_KEY` | The AI specialist finder |
+| `NEXT_PUBLIC_BASE_URL` | The app's own origin, used when server code calls its API routes |
+| `CRON_SECRET`, `ALERT_EMAIL` | The keep-alive cron and where it sends failure alerts |
+| `ADMIN_PASS` | Password for the `/private` page, which switches the signed-in account's role |
+
+<details>
+<summary>Other scripts</summary>
+
+```bash
+npm run build        # production build
+npm run start        # serve the production build
+npm run lint         # ESLint
+npm run db:generate  # generate a migration from drizzle/schema.ts
+npm run db:push      # push the schema straight to the database (development)
+npm run db:studio    # browse the data in Drizzle Studio
+npm run email        # preview the email templates
+```
+
+</details>
+
+## Features
+
+### For customers
+
+- **AI specialist finder:** Describe a problem in plain words ("my kitchen pipes are leaking") and Gemini suggests 1 to 3 kinds of professional, each with a one-line reason. The provider list is filtered to match. If the text is too vague, it asks a follow-up question instead of guessing.
+- **Find a provider:** Filter by profession and preferred date. Each card shows the provider's next free time.
+- **Book a time:** Pick a service (prices in euros), a date and a free one-hour slot. Only times inside the provider's working hours that nobody has booked are shown.
+- **My appointments:** Every booking in one list, with tabs for Pending, Upcoming, Completed and Cancelled. Upcoming and pending bookings can be rescheduled.
+- **Chat:** Message a provider from their page. An unread badge on the account button shows replies waiting.
+
+### For providers
+
+- **Dashboard:** Total, upcoming and pending bookings, revenue from completed ones, and a status breakdown.
+- **Calendar:** Month, week and day views of every booking.
+- **Confirm bookings:** New and rescheduled bookings arrive as Pending until the provider confirms them. Pending bookings that are never confirmed are cancelled with an email once their time passes.
+- **Services and hours:** Add services with prices, set working hours per weekday, and close specific dates.
+- **Logo:** Upload a logo straight to S3. It shows on the provider's cards, page and account button.
+
+### For everyone
+
+- **Emails:** Welcome, booking, reschedule and cancellation emails built with React Email and sent through Resend.
+- **Settings:** Light and dark theme, and account deletion. Before deleting, the dialog lists the upcoming bookings that will be cancelled, with a button to message each person. Everyone affected gets a cancellation email, and an uploaded logo is removed from S3.
+- **Accounts:** Sign up as a customer or a provider and finish a short profile form. Passwords are hashed with scrypt and a salt per user.
+
+## Technical Decisions
+
+- **Sessions in Redis, not in a JWT.** Each sign-in creates a random 512-bit session id. The cookie holds only that id, and the session data lives in Upstash Redis for 7 days. The app's `proxy.ts` extends the session on each request with one Redis call. Signing out deletes the key, so a session ends right away, which a JWT can't do without a block list. The tradeoff is one Redis round trip per request, which Upstash's HTTP API keeps cheap on serverless hosting.
+- **Gemini only picks from a fixed list.** The prompt gives Gemini the app's own list of professions and asks for strict JSON. The reply is checked with Zod, and any category that isn't on the list is dropped, so the model can never send customers to a profession the app doesn't have. A vague or off-topic message gets a clarifying question back instead of a guess.
+- **Polling over WebSockets.** The serverless stack (Neon's HTTP driver, Upstash's REST API) can't hold open connections, so the chat polls: every 3 s for the open conversation, fetching only newer messages, and every 10 s for the conversation list. Polling pauses while the tab is hidden. Sending is optimistic.
+- **One conversation per customer and provider.** A unique index enforces it. Unread counts come from a "last read" time on each side instead of a flag on every message, so marking a chat as read is a single update.
+- **The server never trusts a user id from the client.** Chat actions read the user from the session and check that they belong to the conversation before reading or writing anything. Account deletion works the same way and also asks for the password again.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser --> App["Next.js app on Vercel<br/>pages, server actions, API routes"]
+  App -->|Drizzle| DB[(Postgres on Neon)]
+  App -->|sessions| Redis[(Upstash Redis)]
+  App -->|emails| Resend
+  App -->|specialist finder| Gemini
+  App -->|pre-signed URL| S3[(AWS S3)]
+  Browser -->|logo upload| S3
+```
+
+## Screenshots
+
+These use made-up demo data from a local database, in the dark theme.
+
+### AI specialist finder
+
+The customer describes the problem, and the app suggests the kinds of professional who can help.
+
+<p align="center"><img src="docs/media/ai-match.png" alt="The specialist finder suggesting a personal trainer, a fitness coach and a nutritionist" width="100%"></p>
+
+### Provider page
+
+Services in euros, the next free time and a button to message the provider.
+
+<p align="center"><img src="docs/media/provider-booking.png" alt="A provider page with three services and prices" width="100%"></p>
+
+### Chat
+
+Customers and providers talk in a panel that slides in from the side.
+
+<p align="center"><img src="docs/media/chat.png" alt="The messages panel open over a provider page" width="100%"></p>
+
+### My appointments
+
+Every booking with its status.
+
+<p align="center"><img src="docs/media/my-appointments.png" alt="My appointments with completed, cancelled, upcoming and pending bookings" width="100%"></p>
+
+### Provider dashboard
+
+Bookings, revenue and a status breakdown at a glance.
+
+<p align="center"><img src="docs/media/dashboard.png" alt="The provider dashboard with booking counts, revenue and recent appointments" width="100%"></p>
+
+### Calendar
+
+<p align="center"><img src="docs/media/calendar.png" alt="The provider calendar in month view with bookings by status" width="100%"></p>
+
+### Light mode
+
+Every screen also has a light theme, picked in Settings.
+
+<p align="center"><img src="docs/media/light-mode.png" alt="A provider page in the light theme" width="100%"></p>
 
 ## Tech Stack
-- **Framework:** Next.js App Router (v16), React 19, TypeScript
-- **UI:** Tailwind CSS, shadcn/ui primitives, Framer Motion, FullCalendar Library
-- **Forms & Validation:** React Hook Form, Zod
-- **Data & Infra:** Drizzle ORM, Neon/PostgreSQL, Upstash Redis
-- **Messaging & Files:** Resend + React Email, AWS S3 (pre-signed uploads)
 
-## Architecture & Technical Decisions
-- **Feature-first app directory:** Each feature (`book`, `profile`, `myAppointments`, `authPage`, `messages`) keeps its own actions, components, and schemas, so features move faster without stepping on each other.
-- **Server actions + API routes:** Bookings, onboarding, and availability updates stay type-safe as server actions, while `/api/*` routes share clean contracts with calendars, mobile apps, or webhooks.
-- **Typed database layer:** `drizzle/schema.ts` describes every enum, table, and JSON field, and `drizzle-kit` migrations keep code and Postgres in sync.
-- **Session boundary:** Redis-backed sessions (`auth/core/session.ts`) keep auth state outside Next.js middleware, so the app can scale horizontally without sticky sessions.
-- **Asynchronous side effects:** Actions like `bookAppointment` fire Resend emails via async fetches, keeping the UI quick while still delivering notifications.
-- **Chat data model:** One `conversations` row per customer–provider pair (enforced by a unique index) and a `messages` table indexed by conversation and time. Unread state is derived from per-side "last read" timestamps instead of a flag on every message, so marking a chat as read is a single update.
-- **Polling over WebSockets:** The serverless stack (Neon HTTP driver, Upstash REST Redis) can't hold open connections, so the chat polls: every 3s for the open conversation (fetching only newer messages), 10s for the conversation list and 30s for the unread badge, all paused while the tab is hidden. Sending is optimistic, and a message plus its conversation update are written atomically with `db.batch`.
-- **Session-scoped authorization:** Chat server actions never trust a user id from the client. They read the user from the session and verify they belong to the conversation before reading or writing anything.
+- **Framework:** [Next.js 16](https://nextjs.org) (App Router), [React 19](https://react.dev), [TypeScript](https://www.typescriptlang.org)
+- **UI:** [Tailwind CSS 4](https://tailwindcss.com), [Framer Motion](https://motion.dev), [FullCalendar](https://fullcalendar.io), [React Day Picker](https://daypicker.dev), [next-themes](https://github.com/pacocoursey/next-themes), [Lucide](https://lucide.dev) icons
+- **Forms and validation:** [React Hook Form](https://react-hook-form.com), [Zod](https://zod.dev)
+- **Data:** [Drizzle ORM](https://orm.drizzle.team), [Neon](https://neon.tech) Postgres, [Upstash Redis](https://upstash.com)
+- **Services:** [Resend](https://resend.com) with [React Email](https://react.email), [AWS S3](https://aws.amazon.com/s3/), [Google Gemini](https://ai.google.dev)
+- **Hosting:** [Vercel](https://vercel.com), with a cron on the 1st and 16th of each month that keeps the free Redis database from being archived
 
-## Getting Started
-### Prerequisites
-- Node.js 20+
-- npm 10+ (or a compatible package manager)
-- Access to a PostgreSQL database (Neon is configured by default)
-- AWS S3 bucket credentials and an Upstash Redis instance
-- Resend API key for transactional email
+## Project Structure
 
-### Installation
-1. Clone the repository and install dependencies:
-	```bash
-	git clone https://github.com/your-org/appointment-app.git
-	cd appointment-app
-	npm install
-	```
-2. Create an `.env.local` file and provide the required environment variables (see below).
-
-### Environment Variables
-| Variable | Description |
-| --- | --- |
-| `DATABASE_URL` | Postgres connection string used by Neon/Drizzle. |
-| `RESEND_API_KEY` | API key for sending transactional emails. |
-| `AWS_REGION` | Region for your S3 bucket. |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | Credentials for creating S3 pre-signed URLs. |
-| `AWS_BUCKET_NAME` | Bucket that stores provider assets. |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Redis endpoint + token for sessions. |
-| `NEXT_PUBLIC_BASE_URL` | Public origin used when server actions call internal routes. |
-
-### Database & Tooling
-```bash
-npm run db:generate   # Update drizzle schema from the database
-npm run db:migrate    # Apply pending migrations
-npm run db:push       # Push schema changes (optional for dev)
-npm run db:studio     # Launch Drizzle Studio to browse data
+```
+app/
+  (app)/            signed-in pages: book, myAppointments, dashboard, calendar,
+                    providerServices, profile, settings
+  api/              booking, reschedule, emails, the specialist finder and the cron
+  authPage/         sign in and sign up
+  registerForms/    the profile forms customers and providers finish after sign up
+  messages/         the chat panel and its server actions
+  emails/           React Email templates
+  components/       the shared UI kit and the app shell
+  admin/            the admin area
+auth/               sessions, password hashing, the current user, account deletion
+drizzle/            database schema and migrations
+redis/              the Upstash client
+proxy.ts            refreshes sessions and guards protected routes
 ```
 
-### Run Locally
-```bash
-npm run dev           # Start Next.js with Turbopack
-npm run lint          # Static analysis via eslint
-npm run build && npm run start  # Production build & serve
-npm run email         # Preview React Email templates locally
-```
-Then visit http://localhost:3000.
+## Roadmap
 
-## Future Improvements / Roadmap
-- Role-aware routing middleware to hide provider-only surfaces from clients until policies are enforced.
-- Booking lifecycle enhancements: reschedule, cancel, and reminders (email/SMS).
-- Analytics dashboards summarizing utilization, cancellations, and top services for providers.
-- Real-time chat delivery through a hosted WebSocket service (Pusher or Ably) instead of polling, plus email alerts for unread messages.
-
-## Feedback & Contributions
-This project is still actively being developed—feel free to reach out with feature ideas, usability feedback, or bug reports so they can be prioritized in upcoming iterations.
+- [ ] Ratings and reviews from customers after a completed booking
+- [ ] Live chat delivery instead of polling
 
 ## License
-Released under the [MIT License](https://opensource.org/licenses/MIT).
+
+Released under the [MIT License](LICENSE).
