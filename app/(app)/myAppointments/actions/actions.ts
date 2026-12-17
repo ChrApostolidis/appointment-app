@@ -30,6 +30,7 @@ export type Bookings = {
   serviceCategory: string;
   serviceName: string | null;
   name: string;
+  location: string;
   logoUrl: string | null;
   date: string;
 };
@@ -42,6 +43,7 @@ export type ProviderBookings = {
   name: string;
   status: string;
   serviceName: string | null;
+  location: string;
   date: string;
 };
 
@@ -137,6 +139,7 @@ export async function getBookedAppointments(
           serviceCategory: ProviderTable.serviceCategory,
           serviceName: appoinmentsTable.serviceName,
           name: UserTable.name,
+          location: ProviderTable.location,
           logoUrl: logoInfoTable.logoUrl,
         })
         .from(appoinmentsTable)
@@ -214,9 +217,11 @@ export async function getBookedAppointmentsForProvider(
           email: UserTable.email,
           status: appoinmentsTable.status,
           serviceName: appoinmentsTable.serviceName,
+          location: ProviderTable.location,
         })
         .from(appoinmentsTable)
         .innerJoin(UserTable, eq(appoinmentsTable.customerId, UserTable.id))
+        .innerJoin(ProviderTable, eq(appoinmentsTable.providerId, ProviderTable.userId))
         .where(filtered)
         .orderBy(orderClause)
         .limit(pageSize)

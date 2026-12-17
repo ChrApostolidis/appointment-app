@@ -27,6 +27,7 @@ export interface providers {
   businessName: string;
   serviceCategory: string;
   description: string | null;
+  location: string;
   logoId: string | null;
   logoUrl: string | null;
   // ISO string of the next free slot, null when there is none
@@ -60,6 +61,7 @@ export async function getProviders(): Promise<providers[]> {
         businessName: ProviderTable.businessName,
         serviceCategory: ProviderTable.serviceCategory,
         description: ProviderTable.description,
+        location: ProviderTable.location,
         logoId: ProviderTable.logoId,
         logoUrl: logoInfoTable.logoUrl,
       })
@@ -77,6 +79,7 @@ export type singleProvider = {
   businessName: string;
   serviceCategory: string;
   description: string | null;
+  location: string;
   logoUrl: string | null;
 };
 
@@ -89,6 +92,7 @@ export async function getProviderById(
         businessName: ProviderTable.businessName,
         serviceCategory: ProviderTable.serviceCategory,
         description: ProviderTable.description,
+        location: ProviderTable.location,
         logoUrl: logoInfoTable.logoUrl,
       })
 

@@ -109,7 +109,7 @@ export default function ProviderAppointmentCard({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden />
-            Thessaloniki
+            {bookings.location}
           </span>
         </div>
 

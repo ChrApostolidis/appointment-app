@@ -143,6 +143,7 @@ export async function completeSignUpAsProvider(
       businessName: data.businessName,
       serviceCategory: data.serviceCategory,
       description: data.description,
+      location: data.location,
     });
 
     // update user's profile completion status
@@ -190,6 +191,7 @@ export async function completeSignUpAsCustomer(
     await db.insert(CustomerTable).values({
       userId: user.id,
       interests: data.interests,
+      location: data.location,
     });
 
     // update user's profile completion status

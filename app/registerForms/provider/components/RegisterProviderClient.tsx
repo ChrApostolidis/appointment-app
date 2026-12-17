@@ -116,6 +116,22 @@ export default function RegisterProviderClient() {
           />
         </Field>
 
+        <Field
+          label="Location"
+          help="Your city, for example Thessaloniki, Greece."
+          error={formState.errors.location?.message}
+          htmlFor="location"
+        >
+          <Input
+            id="location"
+            type="text"
+            autoComplete="address-level2"
+            maxLength={100}
+            placeholder="Enter your city"
+            {...register("location")}
+          />
+        </Field>
+
         <Button
           type="submit"
           variant="primary"

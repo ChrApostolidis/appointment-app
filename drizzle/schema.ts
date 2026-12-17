@@ -36,6 +36,7 @@ export const CustomerTable = pgTable("customers", {
     .notNull()
     .references(() => UserTable.id, { onDelete: "cascade" }),
   interests: varchar("interests", { length: 255 }),
+  location: varchar("location", { length: 100 }).notNull(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true })
     .notNull()
@@ -52,6 +53,7 @@ export const ProviderTable = pgTable("providers", {
   businessName: varchar("business_name", { length: 100 }).notNull(),
   serviceCategory: varchar("service_category", { length: 100 }).notNull(),
   description: varchar("description", { length: 255 }),
+  location: varchar("location", { length: 100 }).notNull(),
   logoId: varchar("logo_id", { length: 128 }),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true })

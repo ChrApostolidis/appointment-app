@@ -1,7 +1,7 @@
 "use client";
 import { useAuthForms } from "@/auth/hooks/useAuthForms";
 import { Alert, Field, Spinner } from "@/app/components/ui/extra";
-import { Button, Textarea } from "@/app/components/ui/ui";
+import { Button, Input, Textarea } from "@/app/components/ui/ui";
 
 export default function RegisterCustomerClient() {
   const {
@@ -40,6 +40,22 @@ export default function RegisterCustomerClient() {
             maxLength={250}
             autoComplete="off"
             placeholder="Describe your interests..."
+          />
+        </Field>
+
+        <Field
+          label="Location"
+          help="Your city, for example Thessaloniki, Greece."
+          error={formState.errors.location?.message}
+          htmlFor="location"
+        >
+          <Input
+            id="location"
+            type="text"
+            autoComplete="address-level2"
+            maxLength={100}
+            placeholder="Enter your city"
+            {...register("location")}
           />
         </Field>
 
