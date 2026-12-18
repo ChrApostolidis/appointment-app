@@ -269,6 +269,8 @@ export default function ConfirmBookingSection({
           date={date}
           selectedTime={selectedTime}
           provider={provider}
+          serviceName={selectedService?.name ?? null}
+          kind="booking"
           isOpen={showSuccess}
           onClose={() => setShowSuccess(false)}
         />

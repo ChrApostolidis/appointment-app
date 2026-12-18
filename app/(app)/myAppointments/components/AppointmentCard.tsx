@@ -221,6 +221,8 @@ export default function AppointmentCard({ bookings }: AppointmentCardProps) {
           date={date}
           selectedTime={selectedTime}
           provider={provider}
+          serviceName={bookings.serviceName}
+          kind="reschedule"
           isOpen={showSuccess}
           onClose={() => {
             setShowSuccess(false);

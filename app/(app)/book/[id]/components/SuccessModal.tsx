@@ -11,6 +11,20 @@ type SuccessModalProps = {
   onClose: () => void;
   date: Date | undefined;
   selectedTime: AppointmentSlot | undefined;
+  /** The service the customer picked; null means no specific service. */
+  serviceName: string | null;
+  kind: "booking" | "reschedule";
+};
+
+const COPY = {
+  booking: {
+    title: "Booking requested",
+    text: "The provider will confirm it soon. We sent the details to your email.",
+  },
+  reschedule: {
+    title: "Reschedule requested",
+    text: "The provider will confirm the new time soon. We sent the details to your email.",
+  },
 };
 
 export default function SuccessModal({
@@ -19,6 +33,8 @@ export default function SuccessModal({
   provider,
   date,
   selectedTime,
+  serviceName,
+  kind,
 }: SuccessModalProps) {
   if (!date || !selectedTime) {
     throw new Error("Date or selected time is undefined");
@@ -26,19 +42,19 @@ export default function SuccessModal({
 
   const rows: [string, string][] = [
     ["Provider", provider.businessName],
-    ["Service", provider.serviceCategory],
+    ["Service", serviceName ?? "Basic Appointment"],
     ["Date", date.toLocaleDateString("en-GB")],
     ["Time", `${formatTime(selectedTime.startAt)}–${formatTime(selectedTime.endAt)}`],
   ];
 
   return (
-    <Modal open={isOpen} onClose={onClose} size="sm" title="You're booked">
+    <Modal open={isOpen} onClose={onClose} size="sm" title={COPY[kind].title}>
       <div className="flex flex-col items-center py-2 text-center">
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-success/30 bg-success/10 text-success">
           <Check className="h-6 w-6" strokeWidth={2.5} />
         </div>
         <p className="text-sm text-muted-foreground">
-          We sent the details to your email. You can review or reschedule anytime from your appointments.
+          {COPY[kind].text}
         </p>
         <dl className="mt-4 w-full overflow-hidden rounded-md border border-border text-left">
           {rows.map(([k, v]) => (
