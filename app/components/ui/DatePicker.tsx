@@ -36,7 +36,7 @@ export function DatePicker({
   onChange: (value: string | null) => void;
   /** Days before this are disabled. */
   minDate?: Date;
-  /** Shown before the value on the button, e.g. "Preferred date: Wed, 16 Dec 2026". */
+  /** Shown before the value on the button, e.g. "Preferred date: Wed, Dec 16, 2026". */
   label?: string;
   placeholder?: string;
   size?: ButtonProps["size"];
@@ -46,8 +46,9 @@ export function DatePicker({
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
   const selected = value ? fromISODate(value) : undefined;
+  // A fixed locale, so the server and a non-English browser render the same text (no hydration mismatch).
   const text = selected
-    ? selected.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+    ? selected.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
     : placeholder;
 
   return (
