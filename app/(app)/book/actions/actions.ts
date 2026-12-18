@@ -4,14 +4,16 @@ import { db } from "@/drizzle/db";
 import {
   appoinmentsTable,
   logoInfoTable,
-  ProviderHoursTable,
   ProviderTable,
+  servicesTable,
 } from "@/drizzle/schema";
 import { and, eq, gte, lt, ne } from "drizzle-orm";
 import { addMinutes, overlaps } from "../utils/helper";
+import { sendBookingReceivedEmail } from "@/lib/mail";
 import {
   addDaysToKey,
   APP_TIME_ZONE,
+  dateKeyOf,
   DateKey,
   todayKey,
   weekdayOfKey,
@@ -271,40 +273,109 @@ export async function getAvailableAppointments(
   return slotsForDay(dateKey, workingHours, closedDates, bookings, new Date());
 }
 
-export type AppointmentData = {
+/**
+ * Is this exactly one of the provider's free slots? Checks working hours, closed dates,
+ * other bookings and the past. `ignoreBookingId` lets a reschedule keep its own slot.
+ */
+export async function isFreeSlot(
+  providerId: string,
+  startAt: Date,
+  ignoreBookingId?: string
+): Promise<boolean> {
+  const workingHours = await getProviderWorkingHoursById(providerId);
+  if (!workingHours) return false;
+
+  const dateKey = dateKeyOf(startAt);
+  const bookingsQuery = db
+    .select({ startAt: appoinmentsTable.startAt, endAt: appoinmentsTable.endAt })
+    .from(appoinmentsTable)
+    .where(
+      and(
+        eq(appoinmentsTable.providerId, providerId),
+        ne(appoinmentsTable.status, "Cancelled"),
+        gte(appoinmentsTable.startAt, zonedDateTime(dateKey, "00:00")),
+        lt(appoinmentsTable.startAt, zonedDateTime(addDaysToKey(dateKey, 1), "00:00")),
+        ...(ignoreBookingId ? [ne(appoinmentsTable.id, ignoreBookingId)] : [])
+      )
+    );
+  const [bookings, closedDates] = await Promise.all([
+    bookingsQuery,
+    getProviderClosedDates(providerId),
+  ]);
+
+  const slots = slotsForDay(dateKey, workingHours, closedDates, bookings, new Date());
+  return slots !== "Closed" && slots.some((s) => s.startAt.getTime() === startAt.getTime());
+}
+
+export type BookingRequest = {
   providerId: string;
-  customerId: string;
   startAt: string;
-  endAt: string;
-  businessName: string;
-  serviceCategory: string;
   serviceId?: string;
-  serviceName?: string;
 };
 
-export async function bookAppointment(appointmentData: AppointmentData) {
-  const {
-    providerId,
-    customerId,
-    startAt,
-    endAt,
-    businessName,
-    serviceCategory,
-    serviceId,
-    serviceName,
-  } = appointmentData;
+export type BookingResult =
+  | { ok: true; booking: { id: string; startAt: Date; endAt: Date } }
+  | { ok: false; status: number; error: string };
 
+/**
+ * Books a slot for the signed in customer. Everything else comes from the database:
+ * the customer from the session, the provider's details and the service from their rows,
+ * and the slot must still be free.
+ */
+export async function bookAppointment(request: BookingRequest): Promise<BookingResult> {
+  const user = await getCurrentUser({ withFullUser: true });
+  if (!user) return { ok: false, status: 401, error: "Please sign in to book." };
+  if (user.role !== "user") {
+    return { ok: false, status: 403, error: "Only customer accounts can book." };
+  }
+
+  const startAt = new Date(request.startAt);
+  if (Number.isNaN(startAt.getTime())) {
+    return { ok: false, status: 400, error: "Invalid start time." };
+  }
+  const endAt = addMinutes(startAt, SLOT_MINUTES);
+
+  const [provider] = await db
+    .select({
+      businessName: ProviderTable.businessName,
+      serviceCategory: ProviderTable.serviceCategory,
+    })
+    .from(ProviderTable)
+    .where(eq(ProviderTable.userId, request.providerId))
+    .limit(1);
+  if (!provider) return { ok: false, status: 404, error: "Provider not found." };
+
+  let service: { id: string; name: string } | undefined;
+  if (request.serviceId) {
+    [service] = await db
+      .select({ id: servicesTable.id, name: servicesTable.name })
+      .from(servicesTable)
+      .where(
+        and(
+          eq(servicesTable.id, request.serviceId),
+          eq(servicesTable.providerId, request.providerId),
+          eq(servicesTable.isActive, true)
+        )
+      )
+      .limit(1);
+    if (!service) return { ok: false, status: 400, error: "That service isn't available." };
+  }
+
+  if (!(await isFreeSlot(request.providerId, startAt))) {
+    return { ok: false, status: 409, error: "That time is no longer available." };
+  }
+
+  let booking: { id: string; startAt: Date; endAt: Date };
   try {
-    await db
+    [booking] = await db
       .insert(appoinmentsTable)
       .values({
-        providerId,
-        customerId,
-        startAt: new Date(startAt),
-        endAt: new Date(endAt),
+        providerId: request.providerId,
+        customerId: user.id,
+        startAt,
+        endAt,
         status: "Pending",
-        ...(serviceId ? { serviceId } : {}),
-        ...(serviceName ? { serviceName } : {}),
+        ...(service ? { serviceId: service.id, serviceName: service.name } : {}),
       })
       .returning({
         id: appoinmentsTable.id,
@@ -313,44 +384,19 @@ export async function bookAppointment(appointmentData: AppointmentData) {
       });
   } catch (error) {
     console.error("Error booking appointment:", error);
-    throw new Error("Error booking appointment");
+    return { ok: false, status: 500, error: "Could not book this time." };
   }
 
-  const userData = await getCurrentUser({ withFullUser: true });
-  const email = userData?.email;
-  if (!email) {
-    console.error("No user email found for booking notification");
-    return;
-  }
+  await sendBookingReceivedEmail(user.email, {
+    name: user.name,
+    startAt: startAt.toISOString(),
+    endAt: endAt.toISOString(),
+    businessName: provider.businessName,
+    serviceCategory: provider.serviceCategory,
+    ...(service ? { serviceName: service.name } : {}),
+  });
 
-  const name = userData?.name;
-  if (!name) {
-    console.error("No user name found for booking notification");
-    return;
-  }
-  
-  try {
-    await fetch(
-      new URL(
-        "/api/notificationBooking",
-        process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
-      ).toString(),
-      {
-        method: "POST",
-        body: JSON.stringify({
-          name,
-          email,
-          startAt,
-          endAt,
-          businessName,
-          serviceCategory,
-          ...(serviceName ? { serviceName } : {}),
-        }),
-      }
-    );
-  } catch (error) {
-    console.error("Error sending booking notification:", error);
-  }
+  return { ok: true, booking };
 }
 
 function formatSlot(d: Date) {

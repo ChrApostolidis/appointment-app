@@ -35,7 +35,6 @@ export default function ConfirmBookingSection({
   provider,
   providerId,
   workingHours,
-  userId,
   services,
   initialDate,
   autoOpen,
@@ -43,7 +42,6 @@ export default function ConfirmBookingSection({
   provider: singleProvider;
   providerId: string;
   workingHours: WorkingHours;
-  userId: string;
   services: Service[];
   initialDate?: string;
   autoOpen?: boolean;
@@ -84,14 +82,8 @@ export default function ConfirmBookingSection({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           providerId,
-          customerId: userId,
           startAt: selectedTime.startAt,
-          endAt: selectedTime.endAt,
-          businessName: provider.businessName,
-          serviceCategory: provider.serviceCategory,
-          ...(selectedService
-            ? { serviceId: selectedService.id, serviceName: selectedService.name }
-            : {}),
+          ...(selectedService ? { serviceId: selectedService.id } : {}),
         }),
       });
       const data = await res.json();

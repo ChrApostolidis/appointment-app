@@ -58,7 +58,6 @@ export default async function ProviderProfilePage({
               nextAvailableSlot={nextAvailableSlot}
               providerId={id}
               workingHours={workingHours}
-              userId={currentUser.id}
               services={services}
               initialDate={initialDate}
               autoOpen={autoOpen}

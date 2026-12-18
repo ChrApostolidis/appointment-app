@@ -2,39 +2,17 @@ import { BookingSchema } from "@/app/(app)/book/[id]/schema";
 import { bookAppointment } from "@/app/(app)/book/actions/actions";
 import { NextResponse } from "next/server";
 
+// The customer comes from the session and everything else from the database,
+// so the body only says who to book with, when, and which service.
 export async function POST(req: Request) {
-  const { startAt, endAt, providerId, customerId, businessName, serviceCategory, serviceId, serviceName } = await req.json();
-
-  if (!providerId || !customerId || !startAt || !endAt || !businessName || !serviceCategory) {
-    return NextResponse.json(
-      { error: "providerId, customerId,startAt,businessName, serviceCategory and endAt are required" },
-      { status: 400 }
-    );
-  }
-
-  const parsed = BookingSchema.safeParse({
-    providerId,
-    customerId,
-    startAt,
-    endAt,
-    businessName,
-    serviceCategory,
-    serviceId,
-    serviceName,
-  });
-
+  const parsed = BookingSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid booking data", details: parsed.error },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Invalid booking data" }, { status: 400 });
   }
 
-  try {
-    const booking = await bookAppointment(parsed.data);
-    return NextResponse.json({ booking }, { status: 201 });
-  } catch (error) {
-    console.error("Error creating booking:", error);
-    return NextResponse.json({ error: "Failed to create booking" }, { status: 500 });
+  const result = await bookAppointment(parsed.data);
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
+  return NextResponse.json({ booking: result.booking }, { status: 201 });
 }

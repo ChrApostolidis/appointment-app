@@ -14,7 +14,6 @@ type MainProfileSectionProps = {
   nextAvailableSlot: { startAt: Date; endAt: Date } | undefined;
   workingHours: WorkingHours;
   providerId: string;
-  userId: string;
   services: Service[];
   initialDate?: string;
   autoOpen?: boolean;
@@ -25,7 +24,6 @@ export default async function MainProfileSection({
   nextAvailableSlot,
   providerId,
   workingHours,
-  userId,
   services,
   initialDate,
   autoOpen,
@@ -83,7 +81,6 @@ export default async function MainProfileSection({
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <ButtonSection
               provider={provider}
-              userId={userId}
               providerId={providerId}
               workingHours={workingHours}
               services={services}

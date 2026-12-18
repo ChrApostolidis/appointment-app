@@ -1,9 +1,14 @@
 import { ReschedulingSchema } from "@/app/(app)/book/[id]/schema";
+import { isFreeSlot } from "@/app/(app)/book/actions/actions";
+import { addMinutes } from "@/app/(app)/book/utils/helper";
 import { db } from "@/drizzle/db";
 import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { NextResponse } from "next/server";
-import { and, eq, gt, lt, ne, notInArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getCurrentUser } from "@/auth/currentUser";
+import { sendRescheduledEmail } from "@/lib/mail";
+
+const SLOT_MINUTES = 60;
 
 export async function POST(req: Request) {
   const currentUser = await getCurrentUser();
@@ -11,29 +16,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { startAt, endAt, appointmentId } = await req.json();
-
-  if (!startAt || !endAt || !appointmentId) {
-    return NextResponse.json(
-      { error: "startAt, endAt, and appointmentId are required" },
-      { status: 400 },
-    );
-  }
-
-  const parsed = ReschedulingSchema.safeParse({ startAt, endAt });
-
+  const parsed = ReschedulingSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid booking data", details: parsed.error },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Invalid booking data" }, { status: 400 });
   }
+  const { appointmentId } = parsed.data;
 
-  // Fetch existing appointment with customer and provider details
-  const existing = await db
+  const [appointment] = await db
     .select({
       customerId: appoinmentsTable.customerId,
       providerId: appoinmentsTable.providerId,
+      status: appoinmentsTable.status,
       serviceName: appoinmentsTable.serviceName,
       customerEmail: UserTable.email,
       customerName: UserTable.name,
@@ -46,71 +39,47 @@ export async function POST(req: Request) {
     .where(eq(appoinmentsTable.id, appointmentId))
     .limit(1);
 
-  if (existing.length === 0) {
+  if (!appointment) {
     return NextResponse.json({ error: "Appointment not found" }, { status: 404 });
   }
-
-  if (existing[0].customerId !== currentUser.id) {
+  if (appointment.customerId !== currentUser.id) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-
-  const appointment = existing[0];
-  const newStart = new Date(parsed.data.startAt);
-  const newEnd = new Date(parsed.data.endAt);
-
-  // Conflict detection: check for overlapping appointments for this provider
-  const conflicts = await db
-    .select({ id: appoinmentsTable.id })
-    .from(appoinmentsTable)
-    .where(
-      and(
-        eq(appoinmentsTable.providerId, appointment.providerId),
-        ne(appoinmentsTable.id, appointmentId),
-        notInArray(appoinmentsTable.status, ["Cancelled", "Completed"]),
-        lt(appoinmentsTable.startAt, newEnd),
-        gt(appoinmentsTable.endAt, newStart),
-      ),
+  if (appointment.status !== "Pending" && appointment.status !== "Upcoming") {
+    return NextResponse.json(
+      { error: "Only pending or upcoming appointments can be rescheduled" },
+      { status: 409 }
     );
+  }
 
-  if (conflicts.length > 0) {
+  // The new time must be one of the provider's free slots, and the end is always one slot later.
+  const newStart = new Date(parsed.data.startAt);
+  const newEnd = addMinutes(newStart, SLOT_MINUTES);
+  if (!(await isFreeSlot(appointment.providerId, newStart, appointmentId))) {
     return NextResponse.json(
       { error: "The selected time slot is no longer available" },
-      { status: 409 },
+      { status: 409 }
     );
   }
 
   try {
     await db
       .update(appoinmentsTable)
-      .set({
-        startAt: newStart,
-        endAt: newEnd,
-        status: "Pending",
-      })
+      .set({ startAt: newStart, endAt: newEnd, status: "Pending", updatedAt: new Date() })
       .where(eq(appoinmentsTable.id, appointmentId));
   } catch (error) {
     console.error("Error rescheduling appointment:", error);
-    return NextResponse.json(
-      { error: "Error rescheduling appointment" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Error rescheduling appointment" }, { status: 500 });
   }
 
-  // Send reschedule notification email (non-blocking)
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-  fetch(new URL("/api/notificationReschedule", baseUrl).toString(), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: appointment.customerName,
-      email: appointment.customerEmail,
-      startAt: parsed.data.startAt,
-      endAt: parsed.data.endAt,
-      businessName: appointment.businessName,
-      serviceCategory: appointment.serviceCategory,
-      ...(appointment.serviceName ? { serviceName: appointment.serviceName } : {}),
-    }),
-  }).catch((err) => console.error("Error sending reschedule notification:", err));
+  await sendRescheduledEmail(appointment.customerEmail, {
+    name: appointment.customerName,
+    startAt: newStart.toISOString(),
+    endAt: newEnd.toISOString(),
+    businessName: appointment.businessName,
+    serviceCategory: appointment.serviceCategory,
+    ...(appointment.serviceName ? { serviceName: appointment.serviceName } : {}),
+  });
 
   return NextResponse.json({ message: "Appointment rescheduled successfully" }, { status: 200 });
 }
