@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { getCurrentUser } from "@/auth/currentUser";
 import { db } from "@/drizzle/db";
 import {
@@ -174,7 +175,7 @@ export async function updateProviderWorkingHours(payload: unknown) {
   }
 
   const user = await getCurrentUser();
-  if (!user) throw new Response("Unauthorized", { status: 401 });
+  if (!user || user.role !== "provider") throw new Response("Unauthorized", { status: 401 });
 
   const hoursJson = rowsToWeeklyHours(rows);
   const now = new Date();
@@ -221,9 +222,14 @@ export async function getProviderClosedDates(providerId: string): Promise<string
   return data[0]?.closedDates ?? [];
 }
 
-export async function updateProviderClosedDates(dates: string[]) {
+export async function updateProviderClosedDates(input: unknown) {
   const user = await getCurrentUser();
-  if (!user) throw new Response("Unauthorized", { status: 401 });
+  if (!user || user.role !== "provider") throw new Response("Unauthorized", { status: 401 });
+
+  // A list of calendar days, each "YYYY-MM-DD", stored as given.
+  const parsed = z.array(z.iso.date()).max(366).safeParse(input);
+  if (!parsed.success) throw new Response("Invalid dates", { status: 400 });
+  const dates = [...new Set(parsed.data)].sort();
 
   const now = new Date();
 

@@ -2,6 +2,8 @@
 
 import { formatTime } from "@/app/(app)/book/utils/helper";
 import { formatAppDate } from "@/lib/appTime";
+import { sendCancelledEmail } from "@/lib/mail";
+import { getCurrentUser } from "@/auth/currentUser";
 import { db } from "@/drizzle/db";
 import {
   appoinmentsTable,
@@ -256,13 +258,37 @@ export async function getBookedAppointmentsForProvider(
   }
 }
 
+/**
+ * Moves one of the signed in provider's own bookings to a new status.
+ * The id alone is never enough: the booking must belong to them and be in an allowed status.
+ */
+async function setOwnBookingStatus(
+  appointmentId: string,
+  to: "Cancelled" | "Upcoming",
+  from: ("Pending" | "Upcoming")[]
+) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "provider") throw new Error("Not allowed");
+
+  const updated = await db
+    .update(appoinmentsTable)
+    .set({ status: to, updatedAt: new Date() })
+    .where(
+      and(
+        eq(appoinmentsTable.id, appointmentId),
+        eq(appoinmentsTable.providerId, user.id),
+        inArray(appoinmentsTable.status, from)
+      )
+    )
+    .returning({ id: appoinmentsTable.id });
+
+  if (updated.length === 0) throw new Error("Booking not found");
+  revalidatePath("/myAppointments");
+}
+
 export async function cancelBooking(appointmentId: string) {
   try {
-    await db
-      .update(appoinmentsTable)
-      .set({ status: "Cancelled", updatedAt: new Date() })
-      .where(eq(appoinmentsTable.id, appointmentId));
-    revalidatePath("/myAppointments");
+    await setOwnBookingStatus(appointmentId, "Cancelled", ["Pending", "Upcoming"]);
   } catch (err) {
     console.error("Failed to cancel booking:", err);
     throw new Error("Could not cancel booking");
@@ -271,11 +297,7 @@ export async function cancelBooking(appointmentId: string) {
 
 export async function confirmBooking(appointmentId: string) {
   try {
-    await db
-      .update(appoinmentsTable)
-      .set({ status: "Upcoming", updatedAt: new Date() })
-      .where(eq(appoinmentsTable.id, appointmentId));
-    revalidatePath("/myAppointments");
+    await setOwnBookingStatus(appointmentId, "Upcoming", ["Pending"]);
   } catch (err) {
     console.error("Failed to confirm booking:", err);
     throw new Error("Could not confirm booking");
@@ -330,22 +352,16 @@ export async function updateExpiredPendingBookingsToCanceled() {
       )
     );
 
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
   await Promise.all(
     expired.map((appt) =>
-      fetch(new URL("/api/notificationCancelled", baseUrl).toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: appt.name,
-          email: appt.email,
-          startAt: appt.startAt.toISOString(),
-          endAt: appt.endAt.toISOString(),
-          businessName: appt.businessName,
-          serviceCategory: appt.serviceCategory,
-          ...(appt.serviceName ? { serviceName: appt.serviceName } : {}),
-        }),
-      }).catch((err) => console.error("Failed to send cancellation email:", err))
+      sendCancelledEmail(appt.email, {
+        name: appt.name,
+        startAt: appt.startAt.toISOString(),
+        endAt: appt.endAt.toISOString(),
+        businessName: appt.businessName,
+        serviceCategory: appt.serviceCategory,
+        ...(appt.serviceName ? { serviceName: appt.serviceName } : {}),
+      })
     )
   );
 }

@@ -9,12 +9,10 @@ import AddServiceModal from "./AddServiceModal";
 
 type ServicesPageClientProps = {
   services: Service[];
-  providerId: string;
 };
 
 export default function ServicesPageClient({
   services,
-  providerId,
 }: ServicesPageClientProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);
@@ -45,7 +43,6 @@ export default function ServicesPageClient({
           setIsAddModalOpen(false);
           setEditingService(null);
         }}
-        providerId={providerId}
         editingService={editingService}
       />
     </>

@@ -14,7 +14,6 @@ import { createService, updateService } from "../actions/serviceActions";
 type AddServiceModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  providerId: string;
   editingService: Service | null;
 };
 
@@ -28,7 +27,6 @@ const emptyValues = {
 export default function AddServiceModal({
   isOpen,
   onClose,
-  providerId,
   editingService,
 }: AddServiceModalProps) {
   const toast = useToast();
@@ -58,7 +56,7 @@ export default function AddServiceModal({
   const onSubmit = async (data: ServiceFormValues) => {
     const result = editingService
       ? await updateService(editingService.id, data)
-      : await createService(providerId, data);
+      : await createService(data);
     if (result.error) {
       toast({ title: result.error, variant: "danger" });
       return;

@@ -22,12 +22,21 @@ export default function ServicesCard({ service, onEdit }: ServicesCardProps) {
   const handleToggle = async () => {
     const next = !enabled;
     setEnabled(next);
-    await toggleService(service.id, next);
+    const result = await toggleService(service.id, next);
+    if (result.error) {
+      setEnabled(!next);
+      toast({ title: result.error, variant: "danger" });
+      return;
+    }
     router.refresh();
   };
 
   const handleDelete = async () => {
-    await deleteService(service.id);
+    const result = await deleteService(service.id);
+    if (result.error) {
+      toast({ title: result.error, variant: "danger" });
+      return;
+    }
     toast({ title: "Service deleted", variant: "success" });
     router.refresh();
   };
