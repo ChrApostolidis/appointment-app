@@ -28,6 +28,7 @@ import {
   updateUserSessionData,
 } from "../core/session";
 import { cookies } from "next/headers";
+import { sendWelcomeEmail } from "@/lib/mail";
 
 export async function signIn(unsafeData: z.infer<typeof signInSchema>) {
   const { success, data } = signInSchema.safeParse(unsafeData);
@@ -105,14 +106,7 @@ export async function signUp(unsafeData: z.infer<typeof signUpSchema>) {
 
     await createUserSession(user, await cookies());
 
-    const res = await fetch(new URL("/api/emails",process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000").toString(), {
-      method: "POST",
-      body: JSON.stringify({ email: data.email, firstName: data.name,role: data.role  }),
-    }).catch((err) => console.error("Failed to send welcome email:", err));
-
-    if (!res?.ok) {
-      console.error("Welcome email API responded with error:", res?.statusText);
-    }
+    await sendWelcomeEmail(data.email, { firstName: data.name, role: data.role });
 
   } catch (error) {
     console.log("Error creating user:", error);
