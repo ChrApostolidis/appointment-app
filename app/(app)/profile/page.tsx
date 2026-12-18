@@ -13,9 +13,7 @@ import { notFound, redirect } from "next/navigation";
 import CustomerProfile from "./components/CustomerProfile";
 
 export default async function ProfilePage() {
-  const currentUser = await getCurrentUser({ withFullUser: true });
-
-  if (!currentUser) notFound();
+  const currentUser = await getCurrentUser({ withFullUser: true, redirectIfNotFound: true });
 
   // Signed up but never finished the registration form: there is no profile row yet.
   if (currentUser.isProfileComplete === "toRegister") {

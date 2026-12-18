@@ -15,7 +15,7 @@ export default async function BookPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const currentUser = await getCurrentUser({ withFullUser: true });
+  await getCurrentUser({ withFullUser: true, redirectIfNotFound: true });
   // Search Params
   const sp = await searchParams;
   const rawServiceCategory = sp?.serviceCategory;
@@ -40,10 +40,6 @@ export default async function BookPage({
     page,
     per_page
   );
-
-  if (!currentUser) {
-    return "User not found";
-  }
 
   return (
     <div className="bg-background">

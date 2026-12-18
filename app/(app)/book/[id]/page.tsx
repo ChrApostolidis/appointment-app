@@ -27,13 +27,12 @@ export default async function ProviderProfilePage({
   const rawDate = sp?.date;
   const initialDate = Array.isArray(rawDate) ? rawDate[0] : rawDate;
   const autoOpen = sp?.autoOpen === "true";
-  const currentUser = await getCurrentUser({ withFullUser: true });
+  const currentUser = await getCurrentUser({
+    withFullUser: true,
+    redirectIfNotFound: true,
+  });
 
   const provider: singleProvider | null = await getProviderById(id);
-
-  if (!currentUser) {
-    return "User not found";
-  }
 
   const nextAvailableSlot = await getNextAvailableSlot(id);
 
