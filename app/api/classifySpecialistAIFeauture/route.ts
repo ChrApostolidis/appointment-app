@@ -2,6 +2,8 @@ import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { categories } from "../../registerForms/data";
+import { getCurrentUser } from "@/auth/currentUser";
+import { redis } from "@/redis/redis";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 
@@ -62,7 +64,31 @@ function extractJson(raw: string): string {
   return stripped.slice(start, end + 1);
 }
 
+const HOURLY_LIMIT = 20;
+
+/** Counts this user's requests in the current hour. Fails open: Redis trouble never blocks the finder. */
+async function overHourlyLimit(userId: string) {
+  const key = `ai-finder:${userId}:${Math.floor(Date.now() / 3_600_000)}`;
+  try {
+    const used = await redis.incr(key);
+    if (used === 1) await redis.expire(key, 3600);
+    return used > HOURLY_LIMIT;
+  } catch (error) {
+    console.error("AI finder rate limit check failed:", error);
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
+  // Each call costs Gemini quota, so only signed in users get it, and only so often.
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Please sign in to use the finder." }, { status: 401 });
+  }
+  if (await overHourlyLimit(user.id)) {
+    return NextResponse.json({ error: "Too many requests. Try again later." }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -92,14 +118,10 @@ export async function POST(req: NextRequest) {
       contents: buildPrompt(problem),
     });
   } catch (error) {
+    // The provider's error stays in the log, not in the response.
     console.error("Gemini request failed:", error);
-    const detail =
-      error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json(
-      {
-        error: "Could not reach the matching service. Please try again.",
-        detail,
-      },
+      { error: "Could not reach the matching service. Please try again." },
       { status: 502 }
     );
   }

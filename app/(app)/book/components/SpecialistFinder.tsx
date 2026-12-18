@@ -95,7 +95,9 @@ export default function SpecialistFinder() {
         setState({
           kind: "error",
           message:
-            "We couldn't reach the matching service right now. Please try again in a moment.",
+            res.status === 429
+              ? "You have used the specialist finder a lot this hour. Please try again later."
+              : "We couldn't reach the matching service right now. Please try again in a moment.",
         });
         return;
       }
