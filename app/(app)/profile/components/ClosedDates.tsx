@@ -6,7 +6,7 @@ import { Button, Panel, PanelHeader } from "@/app/components/ui/ui";
 import { Modal } from "@/app/components/ui/Modal";
 import { useToast } from "@/app/components/ui/Toast";
 import { updateProviderClosedDates } from "../actions/profileActions";
-import { startOfToday } from "date-fns";
+import { addMonths, format, startOfMonth, startOfToday } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 
 type ClosedDatesProps = {
@@ -26,7 +26,8 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
 
   const handleSelect = (date: Date | undefined) => {
     if (!date) return;
-    const iso = date.toISOString().slice(0, 10);
+    // The day that was clicked. toISOString() would turn local midnight into the day before.
+    const iso = format(date, "yyyy-MM-dd");
     setPendingDates((prev) =>
       prev.includes(iso) ? prev.filter((d) => d !== iso) : [...prev, iso]
     );
@@ -115,6 +116,8 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
               closed: "bg-primary text-primary-foreground rounded-md",
             }}
             captionLayout="dropdown"
+            startMonth={startOfMonth(today)}
+            endMonth={addMonths(startOfMonth(today), 12)}
             className="rounded-md border border-border bg-surface text-foreground"
           />
         </div>

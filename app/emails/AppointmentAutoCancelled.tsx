@@ -1,4 +1,5 @@
 import * as React from "react";
+import { formatAppDate, formatAppTime } from "@/lib/appTime";
 import {
   Html,
   Head,
@@ -38,12 +39,7 @@ const c = {
 const font =
   "Rubik, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-const formatTime = (d: string) =>
-  new Date(d).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+const formatTime = (d: string) => formatAppTime(d);
 
 export default function AppointmentAutoCancelled({
   name,
@@ -143,7 +139,7 @@ export default function AppointmentAutoCancelled({
               )}
               <Text style={row}>
                 <span style={label}>Date: </span>
-                <strong>{new Date(startAt).toLocaleDateString()}</strong>
+                <strong>{formatAppDate(startAt)}</strong>
               </Text>
               <Text style={{ ...row, margin: 0 }}>
                 <span style={label}>Time: </span>

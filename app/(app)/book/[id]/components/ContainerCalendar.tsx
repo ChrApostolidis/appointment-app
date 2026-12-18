@@ -2,7 +2,8 @@
 
 import { WorkingHours } from "@/app/(app)/profile/data/hoursData";
 import { Calendar } from "@/components/ui/calendar";
-import { startOfToday } from "date-fns";
+import { addMonths, format, startOfMonth, startOfToday } from "date-fns";
+import { dateKeyOf } from "@/lib/appTime";
 import { weekdayIndex } from "../../utils/helper";
 import { AppointmentSlot } from "./ConfirmBookingSection";
 import { useEffect, useState } from "react";
@@ -38,7 +39,7 @@ export default function ContainerCalendar({
     setIsLoading(true);
     try {
       const res = await fetch(
-        `/api/availability?providerId=${providerId}&date=${date.toISOString()}`,
+        `/api/availability?providerId=${providerId}&date=${format(date, "yyyy-MM-dd")}`,
       );
       if (!res.ok) throw new Error("Request failed");
       const data = (await res.json()) as {
@@ -62,7 +63,7 @@ export default function ContainerCalendar({
       setIsLoading(true);
       try {
         const res = await fetch(
-          `/api/availability?providerId=${providerId}&date=${date.toISOString()}`
+          `/api/availability?providerId=${providerId}&date=${format(date, "yyyy-MM-dd")}`
         );
         if (!res.ok) throw new Error("Request failed");
         const data = (await res.json()) as { slots: AppointmentSlot[] | "Closed" };
@@ -74,11 +75,10 @@ export default function ContainerCalendar({
         if (unavailable) {
           const nextSlot = await getNextAvailableSlot(providerId);
           if (nextSlot) {
-            const next = new Date(nextSlot.startAt);
-            const nextDay = new Date(next.getFullYear(), next.getMonth(), next.getDate());
-            setDate(nextDay);
+            const nextKey = dateKeyOf(new Date(nextSlot.startAt));
+            setDate(new Date(nextKey + "T00:00:00"));
             const res2 = await fetch(
-              `/api/availability?providerId=${providerId}&date=${nextDay.toISOString()}`
+              `/api/availability?providerId=${providerId}&date=${nextKey}`
             );
             const data2 = (await res2.json()) as { slots: AppointmentSlot[] | "Closed" };
             setAvailableAppointments(data2.slots === "Closed" ? null : data2.slots);
@@ -99,6 +99,8 @@ export default function ContainerCalendar({
   }, []);
 
   const today = startOfToday();
+  // Without an end month the year dropdown stops at December of this year.
+  const lastMonth = addMonths(startOfMonth(today), 12);
 
   if (!workingHours) {
    console.error("Working hours data is missing");  
@@ -124,6 +126,8 @@ export default function ContainerCalendar({
         required={false}
         className="bg-transparent text-foreground"
         captionLayout="dropdown"
+        startMonth={startOfMonth(today)}
+        endMonth={lastMonth}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 "use server";
 
 import { formatTime } from "@/app/(app)/book/utils/helper";
+import { formatAppDate } from "@/lib/appTime";
 import { db } from "@/drizzle/db";
 import {
   appoinmentsTable,
@@ -171,7 +172,7 @@ export async function getBookedAppointments(
       ...appointment,
       startAt: formatTime(appointment.startAt),
       endAt: formatTime(appointment.endAt),
-      date: new Date(appointment.startAt).toLocaleDateString(),
+      date: formatAppDate(appointment.startAt),
     }));
 
     return {
@@ -241,7 +242,7 @@ export async function getBookedAppointmentsForProvider(
       ...appointment,
       startAt: formatTime(appointment.startAt),
       endAt: formatTime(appointment.endAt),
-      date: new Date(appointment.startAt).toLocaleDateString(),
+      date: formatAppDate(appointment.startAt),
     }));
 
     return {

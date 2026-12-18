@@ -7,14 +7,16 @@ import {
   ProviderHoursTable,
   ProviderTable,
 } from "@/drizzle/schema";
-import { and, eq, gte, lt } from "drizzle-orm";
+import { and, eq, gte, lt, ne } from "drizzle-orm";
+import { addMinutes, overlaps } from "../utils/helper";
 import {
-  addDays,
-  addMinutes,
-  buildDayWindow,
-  overlaps,
-  startOfDay,
-} from "../utils/helper";
+  addDaysToKey,
+  APP_TIME_ZONE,
+  DateKey,
+  todayKey,
+  weekdayOfKey,
+  zonedDateTime,
+} from "@/lib/appTime";
 import {
   getProviderClosedDates,
   getProviderWorkingHoursById,
@@ -168,146 +170,105 @@ export async function getFilteredProviders(
   return { filteredProviders, totalCount };
 }
 
-export async function getNextAvailableSlot(
-  providerId: string
-): Promise<{ startAt: Date; endAt: Date } | undefined> {
-  const workingHours = await getProviderWorkingHoursById(providerId);
-
-  if (!workingHours) {
-    return undefined;
-  }
-
-  const now = new Date();
-  const windowEnd = addDays(now, 30);
-
-  const [bookings, closedDates] = await Promise.all([
-    db
-      .select({
-        startAt: appoinmentsTable.startAt,
-        endAt: appoinmentsTable.endAt,
-      })
-      .from(appoinmentsTable)
-      .where(
-        and(
-          eq(appoinmentsTable.providerId, providerId),
-          gte(appoinmentsTable.startAt, now),
-          lt(appoinmentsTable.startAt, windowEnd)
-        )
-      ),
-    getProviderClosedDates(providerId),
-  ]);
-
-  let cursor = startOfDay(now);
-  for (cursor < windowEnd; (cursor = addDays(cursor, 1)); ) {
-    const weekdayKey = cursor
-      .toLocaleDateString("en-US", { weekday: "long" })
-      .toLowerCase(); // return "monday", "tuesday", etc.
-    const entry = workingHours[weekdayKey];
-    if (!entry || !entry.enabled) {
-      continue; // Provider is closed on this day
-    }
-
-    const dateStr = cursor.toISOString().slice(0, 10);
-    if (closedDates.includes(dateStr)) {
-      continue; // Provider has a specific closure on this date
-    }
-
-    const { start, end } = buildDayWindow(cursor, entry); // returns timestaps
-    const slotDuration = 60; // in minutes
-
-    for (
-      let slotStart = new Date(start);
-      addMinutes(slotStart, slotDuration) <= end;
-      slotStart = addMinutes(slotStart, slotDuration)
-    ) {
-      const slotEnd = addMinutes(slotStart, slotDuration);
-      const hasConflict = bookings.some((b) => overlaps(slotStart, slotEnd, b));
-      if (!hasConflict && slotEnd > now) {
-        return { startAt: slotStart, endAt: slotEnd };
-      }
-    }
-  }
-  return undefined;
-}
+type WeeklyHours = NonNullable<Awaited<ReturnType<typeof getProviderWorkingHoursById>>>;
+type BookedTime = { startAt: Date; endAt: Date };
 
 export type AppointmentSlot = {
   startAt: Date;
   endAt: Date;
 };
 
-export async function getAvailableAppointments(
-  selectedDate: Date | undefined,
-  providerId: string
-): Promise<AppointmentSlot[] | "Closed"> {
-  const workingHours = await getProviderWorkingHoursById(providerId);
+const SLOT_MINUTES = 60;
 
-  if (!workingHours) {
-    throw new Error("No working hours available");
-  }
+/**
+ * Free one hour slots on one day, or "Closed" when the provider doesn't work that day.
+ * The day and the working hours are Greek wall clock time, whatever clock the server runs on.
+ */
+function slotsForDay(
+  key: DateKey,
+  workingHours: WeeklyHours,
+  closedDates: string[],
+  bookings: BookedTime[],
+  now: Date
+): AppointmentSlot[] | "Closed" {
+  const entry = workingHours[weekdayOfKey(key)];
+  if (!entry || !entry.enabled || closedDates.includes(key)) return "Closed";
 
-  if (!selectedDate) {
-    throw new Error("No date selected");
-  }
-
-  const now = new Date();
-
-  const startOfDay = new Date(selectedDate);
-  startOfDay.setHours(6, 0, 0, 0);
-
-  const endOfDay = new Date(selectedDate);
-  endOfDay.setHours(21, 0, 0, 0);
-
-  const bookings = await db
-    .select({
-      startAt: appoinmentsTable.startAt,
-      endAt: appoinmentsTable.endAt,
-    })
-    .from(appoinmentsTable)
-    .where(
-      and(
-        eq(appoinmentsTable.providerId, providerId),
-        gte(appoinmentsTable.startAt, startOfDay),
-        lt(appoinmentsTable.startAt, endOfDay)
-      )
-    );
-
-  // find weekday (monday, tuesday, etc.)
-  const weekdayKey = startOfDay
-    .toLocaleDateString("en-US", { weekday: "long" })
-    .toLowerCase();
-
-  const entry = workingHours[weekdayKey];
-  if (!entry || !entry.enabled) {
-    return "Closed"; // Provider is not working that day
-  }
-
-  const closedDates = await getProviderClosedDates(providerId);
-  const dateStr = startOfDay.toISOString().slice(0, 10);
-  if (closedDates.includes(dateStr)) {
-    return "Closed";
-  }
-
-  const { start, end } = buildDayWindow(startOfDay, entry); // returns timestaps
-  const slotDuration = 60; // in minutes
-  const isSelectedDayToday = startOfDay.toDateString() === now.toDateString();
-
+  const start = zonedDateTime(key, entry.start);
+  const end = zonedDateTime(key, entry.end);
   const slots: AppointmentSlot[] = [];
 
   for (
-    let slotStart = new Date(start);
-    addMinutes(slotStart, slotDuration) <= end;
-    slotStart = addMinutes(slotStart, slotDuration)
+    let slotStart = start;
+    addMinutes(slotStart, SLOT_MINUTES) <= end;
+    slotStart = addMinutes(slotStart, SLOT_MINUTES)
   ) {
-    const slotEnd = addMinutes(slotStart, slotDuration);
-    if (isSelectedDayToday && slotStart <= now) {
-      continue; // Skip slots that have already started today
-    }
-    const hasConflict = bookings.some((b) => overlaps(slotStart, slotEnd, b));
-    if (!hasConflict) {
+    const slotEnd = addMinutes(slotStart, SLOT_MINUTES);
+    if (slotStart <= now) continue; // already started
+    if (!bookings.some((b) => overlaps(slotStart, slotEnd, b))) {
       slots.push({ startAt: slotStart, endAt: slotEnd });
     }
   }
   return slots;
+}
+
+/** Bookings that still hold their time. A cancelled booking frees its slot. */
+function bookedTimes(providerId: string, from: Date, to: Date) {
+  return db
+    .select({ startAt: appoinmentsTable.startAt, endAt: appoinmentsTable.endAt })
+    .from(appoinmentsTable)
+    .where(
+      and(
+        eq(appoinmentsTable.providerId, providerId),
+        ne(appoinmentsTable.status, "Cancelled"),
+        gte(appoinmentsTable.startAt, from),
+        lt(appoinmentsTable.startAt, to)
+      )
+    );
+}
+
+const SEARCH_DAYS = 30;
+
+export async function getNextAvailableSlot(
+  providerId: string
+): Promise<AppointmentSlot | undefined> {
+  const workingHours = await getProviderWorkingHoursById(providerId);
+  if (!workingHours) return undefined;
+
+  const now = new Date();
+  const today = todayKey();
+  const [bookings, closedDates] = await Promise.all([
+    bookedTimes(providerId, now, zonedDateTime(addDaysToKey(today, SEARCH_DAYS), "00:00")),
+    getProviderClosedDates(providerId),
+  ]);
+
+  for (let i = 0; i < SEARCH_DAYS; i++) {
+    const slots = slotsForDay(addDaysToKey(today, i), workingHours, closedDates, bookings, now);
+    if (slots !== "Closed" && slots.length > 0) return slots[0];
+  }
+  return undefined;
+}
+
+/** Free slots on one calendar day, given as "YYYY-MM-DD". */
+export async function getAvailableAppointments(
+  dateKey: DateKey,
+  providerId: string
+): Promise<AppointmentSlot[] | "Closed"> {
+  const workingHours = await getProviderWorkingHoursById(providerId);
+  if (!workingHours) {
+    throw new Error("No working hours available");
+  }
+
+  const [bookings, closedDates] = await Promise.all([
+    bookedTimes(
+      providerId,
+      zonedDateTime(dateKey, "00:00"),
+      zonedDateTime(addDaysToKey(dateKey, 1), "00:00")
+    ),
+    getProviderClosedDates(providerId),
+  ]);
+
+  return slotsForDay(dateKey, workingHours, closedDates, bookings, new Date());
 }
 
 export type AppointmentData = {
@@ -397,11 +358,13 @@ function formatSlot(d: Date) {
     weekday: "short",
     day: "numeric",
     month: "short",
+    timeZone: APP_TIME_ZONE,
   }).format(d);
   const time = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
+    timeZone: APP_TIME_ZONE,
   }).format(d);
   return `${day.replace(/^(\w+) /, "$1, ")}, ${time}`;
 }

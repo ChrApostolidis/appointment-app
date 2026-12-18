@@ -4,6 +4,7 @@ import { db } from "@/drizzle/db";
 import { appoinmentsTable, servicesTable, UserTable } from "@/drizzle/schema";
 import { desc, eq } from "drizzle-orm";
 import { formatTime } from "@/app/(app)/book/utils/helper";
+import { formatAppDate } from "@/lib/appTime";
 
 export type DashboardStats = {
   total: number;
@@ -73,7 +74,7 @@ export async function getDashboardStats(
     customerName: a.customerName,
     startAt: formatTime(a.startAt),
     endAt: formatTime(a.endAt),
-    date: new Date(a.startAt).toLocaleDateString(),
+    date: formatAppDate(a.startAt),
     status: a.status,
     serviceName: a.serviceName,
   }));

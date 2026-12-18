@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAvailableAppointments } from "@/app/(app)/book/actions/actions";
+import { dateKeyOf, isDateKey } from "@/lib/appTime";
 
 
 export async function GET(req: Request) {
@@ -14,13 +15,21 @@ export async function GET(req: Request) {
     );
   }
 
-    const selectedDate = new Date(dateISO);
-  if (Number.isNaN(selectedDate.getTime())) {
-    return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+  // The page sends the calendar day as "YYYY-MM-DD". An ISO timestamp from a page loaded
+  // before that change still works: it is read as the day it falls on in Greece.
+  let dateKey: string;
+  if (isDateKey(dateISO)) {
+    dateKey = dateISO;
+  } else {
+    const parsed = new Date(dateISO);
+    if (Number.isNaN(parsed.getTime())) {
+      return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+    }
+    dateKey = dateKeyOf(parsed);
   }
 
-   try {
-    const slots = await getAvailableAppointments(selectedDate, providerId);
+  try {
+    const slots = await getAvailableAppointments(dateKey, providerId);
 
     if (slots === "Closed") {
       return NextResponse.json({ slots: "Closed" });

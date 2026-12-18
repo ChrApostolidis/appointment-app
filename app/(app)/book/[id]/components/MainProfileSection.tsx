@@ -7,6 +7,7 @@ import ButtonSection from "./ConfirmBookingSection";
 import { WorkingHours } from "@/app/(app)/profile/data/hoursData";
 import { Service } from "@/drizzle/schema";
 import { Avatar, Panel } from "@/app/components/ui/ui";
+import { APP_TIME_ZONE } from "@/lib/appTime";
 
 type MainProfileSectionProps = {
   provider: singleProvider;
@@ -38,6 +39,7 @@ export default async function MainProfileSection({
         hour: "numeric",
         minute: "numeric",
         hour12: false,
+        timeZone: APP_TIME_ZONE,
       }).format(nextAvailableSlot.startAt)
     : null;
 
