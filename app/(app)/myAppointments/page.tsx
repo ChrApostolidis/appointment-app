@@ -30,19 +30,17 @@ export default async function AppointmentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await getCurrentUser({ withFullUser: true });
-
-  if (!user) {
-    throw new Error("User not Authorized");
-  }
+  const user = await getCurrentUser({
+    withFullUser: true,
+    redirectIfNotFound: true,
+  });
 
   const sp = await searchParams;
   const rawTab = pickFirst(sp.tab);
-  const tab: AppointmentStatusTab = VALID_TABS.includes(
-    rawTab as AppointmentStatusTab
-  )
+  // No valid ?tab=: the action opens the first tab that has appointments.
+  const requestedTab = VALID_TABS.includes(rawTab as AppointmentStatusTab)
     ? (rawTab as AppointmentStatusTab)
-    : "Upcoming";
+    : undefined;
 
   const page = Math.max(1, Number(pickFirst(sp.page)) || 1);
   const pageSize = Math.max(
@@ -50,11 +48,15 @@ export default async function AppointmentsPage({
     Number(pickFirst(sp.pageSize)) || DEFAULT_PAGE_SIZE
   );
 
-  const { appointments, totalCount, statusCounts } =
+  const { appointments, totalCount, statusCounts, tab } =
     user.role === "user"
-      ? await getBookedAppointments(user.id, { status: tab, page, pageSize })
+      ? await getBookedAppointments(user.id, {
+          status: requestedTab,
+          page,
+          pageSize,
+        })
       : await getBookedAppointmentsForProvider(user.id, {
-          status: tab,
+          status: requestedTab,
           page,
           pageSize,
         });

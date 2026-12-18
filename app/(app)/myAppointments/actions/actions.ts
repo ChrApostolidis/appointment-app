@@ -69,12 +69,16 @@ export type PaginatedBookings = {
   appointments: Bookings[];
   totalCount: number;
   statusCounts: StatusCounts;
+  /** The tab these appointments belong to (picked from the counts when none was asked for). */
+  tab: AppointmentStatusTab;
 };
 
 export type PaginatedProviderBookings = {
   appointments: ProviderBookings[];
   totalCount: number;
   statusCounts: StatusCounts;
+  /** The tab these appointments belong to (picked from the counts when none was asked for). */
+  tab: AppointmentStatusTab;
 };
 
 const ARCHIVE_TABS: ReadonlySet<AppointmentStatusTab> = new Set([
@@ -82,8 +86,20 @@ const ARCHIVE_TABS: ReadonlySet<AppointmentStatusTab> = new Set([
   "Cancelled",
 ]);
 
+/** With no tab asked for, open on the first of these that has appointments, else "All". */
+const DEFAULT_TAB_ORDER: readonly AppointmentStatusTab[] = [
+  "Pending",
+  "Upcoming",
+  "Completed",
+  "Cancelled",
+];
+
+function pickDefaultTab(counts: StatusCounts): AppointmentStatusTab {
+  return DEFAULT_TAB_ORDER.find((tab) => counts[tab] > 0) ?? "All";
+}
+
 function normalizeOptions(options: AppointmentListOptions) {
-  const status = options.status ?? "Upcoming";
+  const status = options.status;
   const page = Math.max(1, Math.floor(options.page ?? 1));
   const pageSize = Math.max(1, Math.min(50, Math.floor(options.pageSize ?? 8)));
   return { status, page, pageSize, offset: (page - 1) * pageSize };
@@ -121,15 +137,25 @@ export async function getBookedAppointments(
   const { status, pageSize, offset } = normalizeOptions(options);
 
   const customerScope = eq(appoinmentsTable.customerId, userId);
-  const filtered =
-    status === "All"
-      ? customerScope
-      : (and(customerScope, eq(appoinmentsTable.status, status)) as SQL);
-  const orderClause = ARCHIVE_TABS.has(status)
-    ? desc(appoinmentsTable.startAt)
-    : asc(appoinmentsTable.startAt);
+  const countsQuery = () =>
+    db
+      .select({ status: appoinmentsTable.status, total: count() })
+      .from(appoinmentsTable)
+      .where(customerScope)
+      .groupBy(appoinmentsTable.status);
 
   try {
+    // No tab asked for: load the counts first, then open the first tab that has appointments.
+    const knownCounts = status ? null : buildStatusCounts(await countsQuery());
+    const tab = status ?? pickDefaultTab(knownCounts!);
+    const filtered =
+      tab === "All"
+        ? customerScope
+        : (and(customerScope, eq(appoinmentsTable.status, tab)) as SQL);
+    const orderClause = ARCHIVE_TABS.has(tab)
+      ? desc(appoinmentsTable.startAt)
+      : asc(appoinmentsTable.startAt);
+
     const [rows, totalRow, countsRows] = await Promise.all([
       db
         .select({
@@ -163,11 +189,7 @@ export async function getBookedAppointments(
         .select({ total: count() })
         .from(appoinmentsTable)
         .where(filtered),
-      db
-        .select({ status: appoinmentsTable.status, total: count() })
-        .from(appoinmentsTable)
-        .where(customerScope)
-        .groupBy(appoinmentsTable.status),
+      knownCounts ? null : countsQuery(),
     ]);
 
     const appointments: Bookings[] = rows.map((appointment) => ({
@@ -180,7 +202,8 @@ export async function getBookedAppointments(
     return {
       appointments,
       totalCount: totalRow[0]?.total ?? 0,
-      statusCounts: buildStatusCounts(countsRows),
+      statusCounts: knownCounts ?? buildStatusCounts(countsRows ?? []),
+      tab,
     };
   } catch (err) {
     console.error("Failed to fetch appointments:", err);
@@ -201,15 +224,25 @@ export async function getBookedAppointmentsForProvider(
   const { status, pageSize, offset } = normalizeOptions(options);
 
   const providerScope = eq(appoinmentsTable.providerId, userId);
-  const filtered =
-    status === "All"
-      ? providerScope
-      : (and(providerScope, eq(appoinmentsTable.status, status)) as SQL);
-  const orderClause = ARCHIVE_TABS.has(status)
-    ? desc(appoinmentsTable.startAt)
-    : asc(appoinmentsTable.startAt);
+  const countsQuery = () =>
+    db
+      .select({ status: appoinmentsTable.status, total: count() })
+      .from(appoinmentsTable)
+      .where(providerScope)
+      .groupBy(appoinmentsTable.status);
 
   try {
+    // No tab asked for: load the counts first, then open the first tab that has appointments.
+    const knownCounts = status ? null : buildStatusCounts(await countsQuery());
+    const tab = status ?? pickDefaultTab(knownCounts!);
+    const filtered =
+      tab === "All"
+        ? providerScope
+        : (and(providerScope, eq(appoinmentsTable.status, tab)) as SQL);
+    const orderClause = ARCHIVE_TABS.has(tab)
+      ? desc(appoinmentsTable.startAt)
+      : asc(appoinmentsTable.startAt);
+
     const [rows, totalRow, countsRows] = await Promise.all([
       db
         .select({
@@ -233,11 +266,7 @@ export async function getBookedAppointmentsForProvider(
         .select({ total: count() })
         .from(appoinmentsTable)
         .where(filtered),
-      db
-        .select({ status: appoinmentsTable.status, total: count() })
-        .from(appoinmentsTable)
-        .where(providerScope)
-        .groupBy(appoinmentsTable.status),
+      knownCounts ? null : countsQuery(),
     ]);
 
     const appointments: ProviderBookings[] = rows.map((appointment) => ({
@@ -250,7 +279,8 @@ export async function getBookedAppointmentsForProvider(
     return {
       appointments,
       totalCount: totalRow[0]?.total ?? 0,
-      statusCounts: buildStatusCounts(countsRows),
+      statusCounts: knownCounts ?? buildStatusCounts(countsRows ?? []),
+      tab,
     };
   } catch (err) {
     console.error("Failed to fetch appointments:", err);
