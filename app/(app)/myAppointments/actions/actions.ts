@@ -2,7 +2,7 @@
 
 import { formatTime } from "@/app/(app)/book/utils/helper";
 import { formatAppDate } from "@/lib/appTime";
-import { sendCancelledEmail } from "@/lib/mail";
+import { sendCancelledEmail, sendConfirmedEmail } from "@/lib/mail";
 import { getCurrentUser } from "@/auth/currentUser";
 import { db } from "@/drizzle/db";
 import {
@@ -314,6 +314,52 @@ async function setOwnBookingStatus(
 
   if (updated.length === 0) throw new Error("Booking not found");
   revalidatePath("/myAppointments");
+  await emailCustomerAboutStatus(appointmentId, to);
+}
+
+/** Best effort: the status is already saved, so nothing here may fail the action. */
+async function emailCustomerAboutStatus(
+  appointmentId: string,
+  status: "Cancelled" | "Upcoming"
+) {
+  try {
+    const [booking] = await db
+      .select({
+        startAt: appoinmentsTable.startAt,
+        endAt: appoinmentsTable.endAt,
+        email: UserTable.email,
+        name: UserTable.name,
+        businessName: ProviderTable.businessName,
+        serviceCategory: ProviderTable.serviceCategory,
+        serviceName: appoinmentsTable.serviceName,
+      })
+      .from(appoinmentsTable)
+      .innerJoin(UserTable, eq(appoinmentsTable.customerId, UserTable.id))
+      .innerJoin(ProviderTable, eq(appoinmentsTable.providerId, ProviderTable.userId))
+      .where(eq(appoinmentsTable.id, appointmentId))
+      .limit(1);
+    if (!booking) return;
+
+    const details = {
+      name: booking.name,
+      startAt: booking.startAt.toISOString(),
+      endAt: booking.endAt.toISOString(),
+      businessName: booking.businessName,
+      serviceCategory: booking.serviceCategory,
+      ...(booking.serviceName ? { serviceName: booking.serviceName } : {}),
+    };
+
+    if (status === "Upcoming") {
+      await sendConfirmedEmail(booking.email, details);
+    } else {
+      await sendCancelledEmail(booking.email, {
+        ...details,
+        reason: `unfortunately ${booking.businessName} cancelled your appointment`,
+      });
+    }
+  } catch (err) {
+    console.error("Failed to email the customer about their booking:", err);
+  }
 }
 
 export async function cancelBooking(appointmentId: string) {

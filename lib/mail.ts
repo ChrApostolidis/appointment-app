@@ -4,6 +4,7 @@ import type { ComponentProps, ReactElement } from "react";
 import { Resend } from "resend";
 import Welcome from "@/app/emails/Welcome";
 import AppointmentBooked from "@/app/emails/NotificationBooking";
+import AppointmentConfirmed from "@/app/emails/NotificationConfirmed";
 import AppointmentRescheduled from "@/app/emails/NotificationReschedule";
 import AppointmentAutoCancelled from "@/app/emails/AppointmentAutoCancelled";
 
@@ -29,6 +30,13 @@ export function sendBookingReceivedEmail(
   props: ComponentProps<typeof AppointmentBooked>
 ) {
   return send(to, "Booking received | AppointMe", AppointmentBooked(props));
+}
+
+export function sendConfirmedEmail(
+  to: string,
+  props: ComponentProps<typeof AppointmentConfirmed>
+) {
+  return send(to, "Booking confirmed | AppointMe", AppointmentConfirmed(props));
 }
 
 export function sendRescheduledEmail(
