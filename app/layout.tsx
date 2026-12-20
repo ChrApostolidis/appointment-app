@@ -4,6 +4,7 @@ import { Rubik } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { ToastProvider } from "@/app/components/ui/Toast";
 import { MotionProvider } from "@/app/components/ui/MotionProvider";
+import { SectionScroll } from "@/app/components/ui/SectionScroll";
 
 const rubik = Rubik({
   subsets: ["latin"],
@@ -37,8 +38,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${rubik.variable} bg-background antialiased`}>
+        <SectionScroll />
         <ThemeProvider attribute="class" enableSystem defaultTheme="system">
           <MotionProvider>
             <ToastProvider>{children}</ToastProvider>

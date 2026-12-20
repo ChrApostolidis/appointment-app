@@ -193,11 +193,23 @@ export function ButtonLink({
   children,
   ...rest
 }: ButtonLinkProps) {
+  const look = lipClasses(variant, size, joined, className);
+  const face = (
+    <ButtonFace variant={variant} size={size} joined={joined} icon={icon} iconOnly={iconOnly} trailing={trailing}>
+      {children}
+    </ButtonFace>
+  );
+  // A section of the same page: next/link scrolls there once and ignores the next clicks, a plain link always does.
+  if (typeof rest.href === "string" && rest.href.startsWith("#")) {
+    return (
+      <a href={rest.href} className={look}>
+        {face}
+      </a>
+    );
+  }
   return (
-    <Link className={lipClasses(variant, size, joined, className)} {...rest}>
-      <ButtonFace variant={variant} size={size} joined={joined} icon={icon} iconOnly={iconOnly} trailing={trailing}>
-        {children}
-      </ButtonFace>
+    <Link className={look} {...rest}>
+      {face}
     </Link>
   );
 }

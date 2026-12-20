@@ -1,122 +1,100 @@
-"use client";
-import MainButton from "@/app/components/MainButton";
-import { motion } from "framer-motion";
-import {
-  FaFacebookF,
-  FaGlobe,
-  FaInstagram,
-  FaLinkedin,
-  FaRegCopyright,
-  FaYoutube,
-} from "react-icons/fa";
-import { FaXTwitter } from "react-icons/fa6";
-import { IoIosArrowDown } from "react-icons/io";
-import { footerData } from "@/app/data/FooterData";
+import { Check } from "lucide-react";
+import type { SignedInUser } from "@/app/marketingPageComponents/demo";
+import ThemeSwitcher from "./shell/ThemeSwitcher";
+import { Logo } from "./ui/Logo";
+import { ButtonLink } from "./ui/ui";
 
-export default function Footer() {
-  const d = new Date();
-  const year = d.getFullYear();
+const GITHUB_URL = "https://github.com/ChrApostolidis/appointment-app";
+
+// The first ones are sections of the home page
+const links = [
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Emails", href: "#emails" },
+  { label: "Booking", href: "#booking" },
+  { label: "Automation", href: "#automation" },
+  { label: "Source code", href: GITHUB_URL },
+  { label: "MIT license", href: `${GITHUB_URL}/blob/main/LICENSE` },
+];
+
+const doors = [
+  {
+    title: "I want to book",
+    points: ["Ask the AI finder who you need", "Pick a time that’s really free", "Message the provider before you go"],
+    action: "Create a customer account",
+    href: "/authPage?role=user",
+  },
+  {
+    title: "I take bookings",
+    points: ["Set your hours, services and prices", "Confirm bookings as they come in", "See your week and your revenue in one place"],
+    action: "Create a provider account",
+    href: "/authPage?role=provider",
+  },
+];
+
+/** The page ends with the choice people make at sign up: book, or take bookings. */
+export default function Footer({ user }: { user: SignedInUser | null }) {
   return (
-    <div className="bg-gradient-to-bl from-background via-background to-primary/40 w-full">
-      <div className=" flex flex-col justify-center gap-5 items-center lg:flex-row lg:justify-around pb-10 border-b border-muted lg:mx-7">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-        >
-          <h2 className="p-4 text-4xl font-bold text-center lg:text-6xl">
-            Power up your <span className="block">scheduling</span>
-          </h2>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="flex flex-col gap-5"
-        >
-          <div className="lg:my-2 text-lg">
-            <p>Get started in seconds - for free</p>
-          </div>
-          <div className="flex flex-col lg:flex-row gap-7">
-            <MainButton variant="primary">Get Started</MainButton>
-            <button className="cursor-pointer bg-gray-500 p-2 lg:p-3 rounded-md border border-gray-400 hover:bg-primary/90 hover:text-black text-foreground">
-              Get a demo
-            </button>
-          </div>
-        </motion.div>
-      </div>
-      <div>
-        <div className="mx-7 mt-5 flex flex-col lg:flex-row lg:gap-25 lg:justify-center">
-          {Object.entries(footerData).map(([title, items]) => (
-            <div key={title} className="m-5">
-              <h3 className="mb-4 text-lg font-semibold text-foreground">
-                {title}
-              </h3>
-              <ul className="flex flex-col gap-2">
-                {items.map((item) => (
-                  <li
-                    key={item}
-                    className="cursor-pointer hover:text-primary/80"
-                  >
-                    {item}
+    <footer>
+      <div className="mx-auto max-w-6xl px-4 py-20 lg:px-6">
+        <h2 className="text-center text-3xl font-semibold tracking-tight text-foreground lg:text-4xl">
+          Which side <span className="text-primary">are you on?</span>
+        </h2>
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+          {doors.map((d, i) => (
+            <div
+              key={d.title}
+              className={`flex flex-col rounded-xl border p-6 lg:p-8 ${i === 0 ? "border-primary/40 bg-primary-muted" : "border-border bg-surface"}`}
+            >
+              <h3 className="text-2xl font-semibold text-foreground">{d.title}</h3>
+              <ul className="mt-5 space-y-3">
+                {d.points.map((p) => (
+                  <li key={p} className="flex gap-3 text-foreground">
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                    {p}
                   </li>
                 ))}
               </ul>
+              {!user && (
+                <div className="mt-auto pt-8">
+                  <ButtonLink href={d.href} variant={i === 0 ? "primary" : "default"} className="w-full sm:w-auto">
+                    {d.action}
+                  </ButtonLink>
+                </div>
+              )}
             </div>
           ))}
         </div>
-        <div className="mx-5 my-1 border-b border-muted lg:mx-7">
-          <div className="flex lg:justify-end justify-center items-center p-5">
-            <div className="flex gap-2.5 text-center">
-              <FaFacebookF size={24} className="cursor-pointer" />
-              <FaInstagram size={24} className="cursor-pointer" />
-              <FaLinkedin size={24} className="cursor-pointer" />
-              <FaXTwitter size={24} className="cursor-pointer" />
-              <FaYoutube size={24} className="cursor-pointer" />
-            </div>
+        {user && (
+          <div className="mt-8 text-center">
+            <ButtonLink href={user.home} variant="primary">
+              Continue to the app
+            </ButtonLink>
           </div>
-        </div>
-        <div className="mx-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5">
-          <div className="text-lg">
-            <button className="my-2 flex justify-center items-center gap-2 border border-muted px-3 py-1 rounded-md">
-              <span>
-                <FaGlobe />
-              </span>
-              <span>English</span>
-              <span className="text-xl">
-                <IoIosArrowDown />
-              </span>
-            </button>
+        )}
+      </div>
+      <div className="border-t border-border bg-surface">
+        <div className="mx-auto max-w-6xl px-4 py-8 lg:px-6">
+          <div className="flex items-center justify-between gap-4">
+            <Logo className="h-5 w-auto text-foreground" />
+            <ThemeSwitcher compact id="footer-theme" />
           </div>
-          <div className="flex flex-col justify-center items-center text-[12px] my-2 lg:flex-row gap-2">
-            <div className="flex gap-2">
-              <button className="cursor-pointer hover:text-primary/80">
-                Privay Policy
-              </button>
-              <button className="cursor-pointer hover:text-primary/80">
-                Terms of Service
-              </button>
-              <button className="cursor-pointer hover:text-primary/80">
-                Legal
-              </button>
-            </div>
-            <div className="flex gap-2">
-              <button className="cursor-pointer hover:text-primary/80">
-                Privacy Choices
-              </button>
-              <button className="cursor-pointer hover:text-primary/80">
-                Cookie Settings
-              </button>
-            </div>
-          </div>
-          <div className="flex justify-center gap-2 text-sm items-center">
-            <FaRegCopyright size={16} />
-            <p>Copyright AppointMe {year}</p>
+          <div className="mt-6 flex flex-col gap-4 text-sm md:flex-row md:items-center md:justify-between">
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3">
+              {links.map(({ label, href }) => (
+                <a
+                  key={label}
+                  href={href}
+                  {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
+                  className="text-muted-foreground transition-colors hover:text-primary"
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <span className="shrink-0 text-muted-foreground">© {new Date().getFullYear()} AppointMe</span>
           </div>
         </div>
       </div>
-    </div>
+    </footer>
   );
 }

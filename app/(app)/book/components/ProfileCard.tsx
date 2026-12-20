@@ -9,9 +9,12 @@ import ImageRender from "./ImageRender";
 export default function ProfileCard({
   providers,
   date,
+  demo = false,
 }: {
   providers: providers[];
   date?: string;
+  /** Made up providers on the home page: they have no page, so their links go to the list. */
+  demo?: boolean;
 }) {
   if (providers.length === 0) {
     return (
@@ -31,7 +34,7 @@ export default function ProfileCard({
   return (
     <div className="min-w-0 flex-1 space-y-3">
       {providers.map((provider) => {
-        const href = `/book/${provider.userId}${date ? `?date=${date}` : ""}`;
+        const href = demo ? "/book" : `/book/${provider.userId}${date ? `?date=${date}` : ""}`;
         return (
           <div
             key={provider.userId}

@@ -131,6 +131,12 @@ input[type="number"]::-webkit-outer-spin-button {
   margin: 0;
 }
 
+/* Links to a section of the same page scroll there. Going to another page still starts at the top right
+   away, because of data-scroll-behavior on <html> in layout.tsx. */
+html {
+  scroll-behavior: smooth;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
