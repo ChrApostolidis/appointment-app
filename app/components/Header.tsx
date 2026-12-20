@@ -15,6 +15,7 @@ import { BurgerButton } from "./ui/extra";
 import { Logo } from "./ui/Logo";
 import { useIsClient } from "./ui/dialog";
 import { Button, ButtonLink, Kbd } from "./ui/ui";
+import { homePath } from "@/auth/homePath";
 import { getUnreadCount } from "@/app/messages/actions/actions";
 import MessagesPanel, {
   type MessagesPanelRequest,
@@ -154,7 +155,7 @@ export default function Header({ user }: { user: userType | null }) {
       <div className="h-14"></div>
       <header className="fixed top-0 left-0 z-50 w-full border-b border-border bg-surface">
         <div className="flex h-14 items-center gap-4 px-4 lg:gap-6 lg:px-6">
-          <Link href="/" aria-label="AppointMe home" className="flex shrink-0 items-center">
+          <Link href={user ? homePath(user) : "/"} aria-label="AppointMe home" className="flex shrink-0 items-center">
             <Logo className="h-[22px] w-auto text-foreground" />
           </Link>
 

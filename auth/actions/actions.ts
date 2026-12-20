@@ -29,6 +29,7 @@ import {
 } from "../core/session";
 import { cookies } from "next/headers";
 import { sendWelcomeEmail } from "@/lib/mail";
+import { CUSTOMER_HOME, homePath } from "../homePath";
 
 export async function signIn(unsafeData: z.infer<typeof signInSchema>) {
   const { success, data } = signInSchema.safeParse(unsafeData);
@@ -59,11 +60,7 @@ export async function signIn(unsafeData: z.infer<typeof signInSchema>) {
 
   await createUserSession(user, await cookies());
 
-  // isProfileComplete is a string ("toRegister" or "completed"), so compare it, not its truthiness.
-  if (user.isProfileComplete === "toRegister") {
-    redirect(user.role === "provider" ? "/registerForms/provider" : "/registerForms/customer");
-  }
-  redirect("/");
+  redirect(homePath(user));
 }
 
 export async function signUp(unsafeData: z.infer<typeof signUpSchema>) {
@@ -113,16 +110,8 @@ export async function signUp(unsafeData: z.infer<typeof signUpSchema>) {
     return `${error}`;
   }
 
-  // Redirect to complete registration
-  if (data.role === "provider") {
-    redirect("/registerForms/provider");
-  } else if (data.role === "user") {
-    redirect("/registerForms/customer");
-  } else if (data.role === "admin") {
-    redirect("/");
-  } else {
-    redirect("/authPage");
-  }
+  // A new customer or provider goes to their registration form first
+  redirect(homePath({ role: data.role, isProfileComplete: "toRegister" }));
 }
 
 export async function completeSignUpAsProvider(
@@ -180,8 +169,7 @@ export async function completeSignUpAsProvider(
     console.log("Error completing registration:", error);
     return `${error}`;
   }
-  // Register complete - redirect to home
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function completeSignUpAsCustomer(
@@ -228,8 +216,7 @@ export async function completeSignUpAsCustomer(
     console.log("Error completing registration:", error);
     return `${error}`;
   }
-  // Register complete - redirect to home
-  redirect("/");
+  redirect(CUSTOMER_HOME);
 }
 
 export async function logOut() {

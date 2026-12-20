@@ -3,6 +3,7 @@ import {
   getUserFromSession,
   updateUserSessionExpiration,
 } from "./auth/core/session";
+import { homePath } from "./auth/homePath";
 
 const privateRoutes = ["/private"];
 const adminRoutes = ["/admin"];
@@ -44,7 +45,7 @@ async function middlewareAuth(request: NextRequest) {
       return NextResponse.redirect(new URL("/authPage", request.url));
     }
     if (user.role !== "admin") {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL(homePath(user), request.url));
     }
   }
   // register provider page
@@ -54,11 +55,11 @@ async function middlewareAuth(request: NextRequest) {
       return NextResponse.redirect(new URL("/authPage", request.url));
     }
     if (user.role !== "provider") {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL(homePath(user), request.url));
     }
    
     if (user.isProfileComplete !== "toRegister") {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL(homePath(user), request.url));
     }
   }
 
@@ -69,11 +70,11 @@ async function middlewareAuth(request: NextRequest) {
       return NextResponse.redirect(new URL("/authPage", request.url));
     }
     if (user.role !== "user") {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL(homePath(user), request.url));
     }
    
     if (user.isProfileComplete !== "toRegister") {
-      return NextResponse.redirect(new URL("/", request.url));
+      return NextResponse.redirect(new URL(homePath(user), request.url));
     }
   }
 }

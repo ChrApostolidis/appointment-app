@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/auth/currentUser";
 import { redirect } from "next/navigation";
+import { CUSTOMER_HOME } from "@/auth/homePath";
 import { getDashboardStats } from "./actions/dashboardActions";
 import { ArrowRight } from "lucide-react";
 import { PageContainer } from "@/app/components/ui/PageContainer";
@@ -15,7 +16,7 @@ export default async function DashboardPage() {
   });
 
   if (user.role !== "provider") {
-    redirect("/");
+    redirect(CUSTOMER_HOME);
   }
 
   const stats = await getDashboardStats(user.id);

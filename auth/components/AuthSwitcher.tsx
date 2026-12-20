@@ -18,7 +18,7 @@ import { useAuthForms } from "../hooks/useAuthForms";
 export type Role = "user" | "provider";
 
 /** Auth Card (X1): one card that flips between sign in and create account. */
-const AuthSwitcher: React.FC = () => {
+const AuthSwitcher = ({ signUpAs }: { signUpAs?: Role }) => {
   const {
     isSignUp,
     setIsSignUp,
@@ -28,7 +28,7 @@ const AuthSwitcher: React.FC = () => {
     handleSignUp,
     signInHandler,
     signUpHandler,
-  } = useAuthForms();
+  } = useAuthForms(signUpAs);
 
   // Card height follows its content: measured with a ResizeObserver, animated by framer-motion.
   const reduceMotion = useReducedMotion();
@@ -175,7 +175,7 @@ const AuthSwitcher: React.FC = () => {
                       id="signup-name"
                       type="text"
                       autoComplete="name"
-                      placeholder="Maria Papadopoulou"
+                      placeholder="Mary Parker"
                       {...handleSignUp.register("name")}
                     />
                   </Field>

@@ -16,8 +16,9 @@ import {
 } from "@/auth/actions/actions";
 import { uploadLogo, type UploadedLogo } from "../utils/uploadLogo";
 
-export function useAuthForms() {
-  const [isSignUp, setIsSignUp] = useState(false);
+/** With signUpAs the form opens on sign up with that role picked. */
+export function useAuthForms(signUpAs?: "user" | "provider") {
+  const [isSignUp, setIsSignUp] = useState(!!signUpAs);
   const [error, setError] = useState<string>();
   const [statusMessage, setStatusMessage] = useState("");
   const [providerFile, setProviderFile] = useState<File | undefined>();
@@ -39,7 +40,7 @@ export function useAuthForms() {
       name: "",
       email: "",
       password: "",
-      role: "user" as const,
+      role: signUpAs ?? "user",
     },
     resolver: zodResolver(signUpSchema),
   });
