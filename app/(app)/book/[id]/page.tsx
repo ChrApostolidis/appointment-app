@@ -7,9 +7,9 @@ import {
 } from "../actions/actions";
 import { getCurrentUser } from "@/auth/currentUser";
 import { ArrowLeft } from "lucide-react";
+import { notFound } from "next/navigation";
 import MainProfileSection from "./components/MainProfileSection";
 import ServiceSection from "./components/ServicesSection";
-import ProviderNotFound from "./components/ProviderNotFound";
 import { getProviderWorkingHoursById } from "@/app/(app)/profile/actions/profileActions";
 import { getProviderServices } from "@/app/(app)/providerServices/actions/serviceActions";
 import { PageContainer } from "@/app/components/ui/PageContainer";
@@ -33,12 +33,13 @@ export default async function ProviderProfilePage({
   });
 
   const provider: singleProvider | null = await getProviderById(id);
+  if (!provider) notFound();
 
-  const nextAvailableSlot = await getNextAvailableSlot(id);
-
-  const workingHours = await getProviderWorkingHoursById(id);
-
-  const services = await getProviderServices(id, true);
+  const [nextAvailableSlot, workingHours, services] = await Promise.all([
+    getNextAvailableSlot(id),
+    getProviderWorkingHoursById(id),
+    getProviderServices(id, true),
+  ]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -50,28 +51,24 @@ export default async function ProviderProfilePage({
           </ButtonLink>
         </div>
 
-        {provider?.logoUrl ? (
-          <div className="space-y-4">
-            <MainProfileSection
-              provider={provider}
-              nextAvailableSlot={nextAvailableSlot}
-              providerId={id}
-              workingHours={workingHours}
-              services={services}
-              initialDate={initialDate}
-              autoOpen={autoOpen}
-            />
-            <ServiceSection
-              provider={provider}
-              providerId={id}
-              userRole={currentUser.role}
-              currentUserId={currentUser.id}
-              services={services}
-            />
-          </div>
-        ) : (
-          <ProviderNotFound />
-        )}
+        <div className="space-y-4">
+          <MainProfileSection
+            provider={provider}
+            nextAvailableSlot={nextAvailableSlot}
+            providerId={id}
+            workingHours={workingHours}
+            services={services}
+            initialDate={initialDate}
+            autoOpen={autoOpen}
+          />
+          <ServiceSection
+            provider={provider}
+            providerId={id}
+            userRole={currentUser.role}
+            currentUserId={currentUser.id}
+            services={services}
+          />
+        </div>
       </PageContainer>
     </div>
   );
