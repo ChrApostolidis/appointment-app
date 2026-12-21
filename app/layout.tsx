@@ -14,20 +14,21 @@ const rubik = Rubik({
 
 const DESCRIPTION =
   "Describe your problem, get matched with the right kind of provider, and book a time that is really free.";
+const SHARE_TITLE = "AppointMe: find a professional and book a time that fits your day";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://appointment-app-sooty.vercel.app"),
   title: "AppointMe",
   description: DESCRIPTION,
   openGraph: {
-    title: "AppointMe",
+    title: SHARE_TITLE,
     description: DESCRIPTION,
     siteName: "AppointMe",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "AppointMe",
+    title: SHARE_TITLE,
     description: DESCRIPTION,
   },
 };
