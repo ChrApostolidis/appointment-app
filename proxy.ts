@@ -9,6 +9,8 @@ const privateRoutes = ["/private"];
 const adminRoutes = ["/admin"];
 const registerRoutesProvider = ["/registerForms", "/registerForms/provider"];
 const registerRoutesCustomer = ["/registerForms", "/registerForms/customer"];
+const providerPage = /^\/book\/([^/]+)\/?$/;
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function proxy(request: NextRequest) {
   const response = (await middlewareAuth(request)) ?? NextResponse.next();
@@ -31,6 +33,11 @@ export async function proxy(request: NextRequest) {
 }
 
 async function middlewareAuth(request: NextRequest) {
+  // A malformed provider id can't exist. The page streams, so only the proxy can still answer 404.
+  const providerId = request.nextUrl.pathname.match(providerPage)?.[1];
+  if (providerId && !uuid.test(providerId)) {
+    return NextResponse.rewrite(new URL("/404", request.url));
+  }
   // private page
   if (privateRoutes.includes(request.nextUrl.pathname)) {
     const user = await getUserFromSession(request.cookies);
