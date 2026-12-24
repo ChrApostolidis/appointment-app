@@ -5,20 +5,19 @@ import { useRouter } from "next/navigation";
 import { ToggleRoleButton } from "./ToggleRoleButton";
 import PasswordModal from "./passwordModal";
 import { PinInput, Alert } from "@/app/components/ui/extra";
-import { passwordCheck } from "@/app/actions/passwordCheck";
-import { toggleRole } from "@/app/actions/toggleRole";
+import { enterAdmin } from "@/app/actions/adminRole";
 
 export default function PrivatePageClient() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [wrong, setWrong] = useState(false);
+  const [error, setError] = useState<string>();
   // Remounts the PIN boxes so a wrong code can be retyped from empty
   const [attempt, setAttempt] = useState(0);
   const checking = useRef(false);
 
   const close = () => {
     setIsOpen(false);
-    setWrong(false);
+    setError(undefined);
   };
 
   return (
@@ -32,26 +31,28 @@ export default function PrivatePageClient() {
             length={6}
             mask
             className="justify-center"
-            onChange={() => setWrong(false)}
+            onChange={() => setError(undefined)}
             onComplete={async (pin) => {
               // onComplete can fire again while a check is running; check once per entry
               if (checking.current) return;
               checking.current = true;
               try {
-                const isValid = await passwordCheck(pin);
-                if (isValid) {
-                  await toggleRole();
-                  router.push("/admin");
-                } else {
-                  setWrong(true);
+                const message = await enterAdmin(pin);
+                if (message) {
+                  setError(message);
                   setAttempt((n) => n + 1);
+                } else {
+                  router.push("/admin");
                 }
+              } catch {
+                setError("Something went wrong. Check your connection and try again.");
+                setAttempt((n) => n + 1);
               } finally {
                 checking.current = false;
               }
             }}
           />
-          {wrong && <Alert variant="danger">Incorrect passcode. Try again.</Alert>}
+          {error && <Alert variant="danger">{error}</Alert>}
         </div>
       </PasswordModal>
     </>
