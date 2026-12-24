@@ -12,12 +12,12 @@ import { addMinutes, overlaps } from "../utils/helper";
 import { sendBookingReceivedEmail } from "@/lib/mail";
 import {
   addDaysToKey,
-  APP_TIME_ZONE,
   dateKeyOf,
   DateKey,
   todayKey,
   weekdayOfKey,
   zonedDateTime,
+  formatAppDayTime,
 } from "@/lib/appTime";
 import {
   getProviderClosedDates,
@@ -161,7 +161,7 @@ export async function getFilteredProviders(
     filteredProviders.map(async (provider) => {
       try {
         const slot = await getNextAvailableSlot(provider.userId);
-        return { ...provider, nextSlotLabel: slot ? formatSlot(slot.startAt) : null };
+        return { ...provider, nextSlotLabel: slot ? formatAppDayTime(slot.startAt) : null };
       } catch (error) {
         console.error("Error fetching next slot:", error);
         return { ...provider, nextSlotLabel: null };
@@ -403,20 +403,4 @@ export async function bookAppointment(request: BookingRequest): Promise<BookingR
   });
 
   return { ok: true, booking };
-}
-
-function formatSlot(d: Date) {
-  const day = new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: APP_TIME_ZONE,
-  }).format(d);
-  const time = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: APP_TIME_ZONE,
-  }).format(d);
-  return `${day.replace(/^(\w+) /, "$1, ")}, ${time}`;
 }

@@ -3,6 +3,7 @@
 import { db } from "@/drizzle/db";
 import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { count, desc, eq, gte, sum } from "drizzle-orm";
+import { todayKey, zonedDateTime } from "@/lib/appTime";
 
 export type AdminStats = {
   totalUsers: number;
@@ -12,9 +13,7 @@ export type AdminStats = {
 };
 
 export async function getAdminStats(): Promise<AdminStats> {
-  const firstOfMonth = new Date();
-  firstOfMonth.setDate(1);
-  firstOfMonth.setHours(0, 0, 0, 0);
+  const firstOfMonth = zonedDateTime(`${todayKey().slice(0, 7)}-01`, "00:00");
 
   const [
     usersResult,

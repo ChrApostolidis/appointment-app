@@ -90,6 +90,17 @@ export function formatAppTime(date: Date | string) {
   });
 }
 
+/** "Thu, 24 Dec, 14:00", in Greek time. */
+export function formatAppDayTime(date: Date | string) {
+  const day = new Date(date).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: APP_TIME_ZONE,
+  });
+  return `${day.replace(/^(\w+) /, "$1, ")}, ${formatAppTime(date)}`;
+}
+
 /** "22/12/2026", in Greek time. */
 export function formatAppDate(date: Date | string) {
   return new Date(date).toLocaleDateString("en-GB", { timeZone: APP_TIME_ZONE });

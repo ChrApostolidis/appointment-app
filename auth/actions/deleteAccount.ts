@@ -12,6 +12,7 @@ import { getCurrentUser } from "../currentUser";
 import { comparePasswords } from "../core/passwordHasher";
 import { removeUserFromSession } from "../core/session";
 import { deleteUploadedLogo } from "@/lib/logoStorage";
+import { formatAppDayTime } from "@/lib/appTime";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -35,12 +36,6 @@ export type UpcomingBooking = {
   conversationId: string | null;
   whenLabel: string;
 };
-
-function formatWhen(d: Date) {
-  const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(d);
-  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
-  return `${day.replace(/^(\w+) /, "$1, ")}, ${time}`;
-}
 
 /** The signed-in user's bookings that deleting the account would cancel, soonest first. */
 export async function getUpcomingBookings(): Promise<UpcomingBooking[]> {
@@ -75,11 +70,9 @@ export async function getUpcomingBookings(): Promise<UpcomingBooking[]> {
     otherName: r.customerId === user.id ? r.businessName : r.customerName,
     providerId: r.providerId,
     conversationId: r.conversationId,
-    whenLabel: formatWhen(r.startAt),
+    whenLabel: formatAppDayTime(r.startAt),
   }));
 }
-
-/** The S3 key of a logo this app uploaded, or null for anything else (seeded images, other hosts). */
 
 export async function deleteAccount(password: string): Promise<string | undefined> {
   const current = await getCurrentUser();

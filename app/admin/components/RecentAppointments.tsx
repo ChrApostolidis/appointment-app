@@ -9,6 +9,7 @@ import {
   StatusLabel,
   type Status,
 } from "@/app/components/ui/ui";
+import { APP_TIME_ZONE, formatAppTime } from "@/lib/appTime";
 import { RecentAppointment } from "../actions/adminActions";
 
 const known: Status[] = ["Upcoming", "Pending", "Completed", "Cancelled"];
@@ -22,14 +23,7 @@ function formatDate(date: Date): string {
     month: "short",
     day: "numeric",
     year: "numeric",
-  });
-}
-
-function formatTime(date: Date): string {
-  return new Date(date).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
+    timeZone: APP_TIME_ZONE,
   });
 }
 
@@ -84,7 +78,7 @@ export default function RecentAppointments({
                     {formatDate(a.startAt)}
                   </td>
                   <td className="px-3 font-mono text-xs text-muted-foreground">
-                    {formatTime(a.startAt)}–{formatTime(a.endAt)}
+                    {formatAppTime(a.startAt)}–{formatAppTime(a.endAt)}
                   </td>
                   <td className="px-3">
                     {known.includes(a.status as Status) ? (
