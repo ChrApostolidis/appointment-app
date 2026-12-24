@@ -54,7 +54,7 @@ AppointMe puts all of this in one place. Providers set their working hours once,
 ### Prerequisites
 
 - Node.js 24 and npm
-- A PostgreSQL database (Neon in production)
+- A PostgreSQL database: any normal Postgres works, and production uses Neon
 - An Upstash Redis database for sessions
 - An AWS S3 bucket for provider logos
 - A Resend API key for email
@@ -79,9 +79,22 @@ Create a `.env` file in the project root with these variables:
 | `AWS_REGION`, `AWS_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 bucket for provider logos |
 | `RESEND_API_KEY` | Sending email |
 | `GEMINI_API_KEY` | The AI specialist finder |
-| `NEXT_PUBLIC_BASE_URL` | The app's own origin, used when server code calls its API routes |
 | `CRON_SECRET`, `ALERT_EMAIL` | The keep-alive cron and where it sends failure alerts |
 | `ADMIN_PASS` | Password for the `/private` page, which switches the signed-in account's role |
+
+No Postgres at hand? With Docker you can start one on your machine:
+
+```bash
+docker run --name appointme-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=appointme -p 5432:5432 -d postgres:17
+```
+
+Then use this in `.env` before you run `npm run db:migrate`:
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/appointme
+```
+
+The app picks the driver from the host in `DATABASE_URL`: Neon's HTTP driver for `neon.tech` hosts, and a regular Postgres connection for everything else.
 
 <details>
 <summary>Other scripts</summary>
