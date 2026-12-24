@@ -1,5 +1,3 @@
-"use server";
-
 import { getCurrentUser } from "@/auth/currentUser";
 import { PageContainer } from "@/app/components/ui/PageContainer";
 import { PageHeader } from "@/app/components/ui/ui";

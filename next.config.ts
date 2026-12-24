@@ -1,13 +1,19 @@
 import type { NextConfig } from "next";
 
+const { AWS_BUCKET_NAME, AWS_REGION } = process.env;
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname:
-          "test-appoinment-app-bucket-chris.s3.eu-north-1.amazonaws.com",
-      },
+      // Uploaded provider logos.
+      ...(AWS_BUCKET_NAME && AWS_REGION
+        ? [
+            {
+              protocol: "https" as const,
+              hostname: `${AWS_BUCKET_NAME}.s3.${AWS_REGION}.amazonaws.com`,
+            },
+          ]
+        : []),
       {
         protocol: "https",
         hostname: "cdn.brandfetch.io",

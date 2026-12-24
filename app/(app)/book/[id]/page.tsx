@@ -1,5 +1,3 @@
-"use server";
-
 import {
   getNextAvailableSlot,
   getProviderById,

@@ -1,5 +1,3 @@
-"use server";
-
 import Image from "next/image";
 import { CalendarClock, MapPin } from "lucide-react";
 import { singleProvider } from "../../actions/actions";

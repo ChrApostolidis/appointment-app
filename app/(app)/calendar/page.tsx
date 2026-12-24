@@ -1,5 +1,3 @@
-"use server";
-
 import { redirect } from "next/navigation"
 import CalendarComponent from "./components/CalendarComponent";
 import { getCurrentUser } from "@/auth/currentUser";
