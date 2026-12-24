@@ -1,12 +1,7 @@
 "use server";
 
 import { db } from "@/drizzle/db";
-import {
-  appoinmentsTable,
-  ProviderTable,
-  servicesTable,
-  UserTable,
-} from "@/drizzle/schema";
+import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { count, desc, eq, gte, sum } from "drizzle-orm";
 
 export type AdminStats = {
@@ -34,12 +29,8 @@ export async function getAdminStats(): Promise<AdminStats> {
       .from(appoinmentsTable)
       .where(gte(appoinmentsTable.startAt, firstOfMonth)),
     db
-      .select({ value: sum(servicesTable.price) })
+      .select({ value: sum(appoinmentsTable.servicePrice) })
       .from(appoinmentsTable)
-      .innerJoin(
-        servicesTable,
-        eq(appoinmentsTable.serviceId, servicesTable.id),
-      )
       .where(eq(appoinmentsTable.status, "Completed")),
   ]);
 

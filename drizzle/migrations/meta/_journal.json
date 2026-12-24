@@ -57,6 +57,13 @@
       "when": 1798097549231,
       "tag": "0007_provider_hours_shape",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798098399712,
+      "tag": "0008_add_booked_price",
+      "breakpoints": true
     }
   ]
 }

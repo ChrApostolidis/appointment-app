@@ -345,10 +345,14 @@ export async function bookAppointment(request: BookingRequest): Promise<BookingR
     .limit(1);
   if (!provider) return { ok: false, status: 404, error: "Provider not found." };
 
-  let service: { id: string; name: string } | undefined;
+  let service: { id: string; name: string; price: number } | undefined;
   if (request.serviceId) {
     [service] = await db
-      .select({ id: servicesTable.id, name: servicesTable.name })
+      .select({
+        id: servicesTable.id,
+        name: servicesTable.name,
+        price: servicesTable.price,
+      })
       .from(servicesTable)
       .where(
         and(
@@ -375,7 +379,9 @@ export async function bookAppointment(request: BookingRequest): Promise<BookingR
         startAt,
         endAt,
         status: "Pending",
-        ...(service ? { serviceId: service.id, serviceName: service.name } : {}),
+        ...(service
+          ? { serviceId: service.id, serviceName: service.name, servicePrice: service.price }
+          : {}),
       })
       .returning({
         id: appoinmentsTable.id,

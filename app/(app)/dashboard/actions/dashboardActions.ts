@@ -33,10 +33,9 @@ export async function getDashboardStats(
     db
       .select({
         status: appoinmentsTable.status,
-        price: servicesTable.price,
+        price: appoinmentsTable.servicePrice,
       })
       .from(appoinmentsTable)
-      .leftJoin(servicesTable, eq(appoinmentsTable.serviceId, servicesTable.id))
       .where(eq(appoinmentsTable.providerId, providerId)),
 
     db
