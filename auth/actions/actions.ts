@@ -23,13 +23,24 @@ import {
 } from "../core/passwordHasher";
 import {
   createUserSession,
-  getUserFromSession,
   removeUserFromSession,
   updateUserSessionData,
 } from "../core/session";
 import { cookies } from "next/headers";
 import { sendWelcomeEmail } from "@/lib/mail";
 import { CUSTOMER_HOME, homePath } from "../homePath";
+import { getCurrentUser } from "../currentUser";
+import { uploadedLogoKey } from "@/lib/logoStorage";
+
+const SIGN_UP_FAILED = "Could not create your account. Try again later.";
+const REGISTRATION_FAILED = "Could not complete your registration. Try again later.";
+const REGISTRATION_NOT_ALLOWED = "Unable to complete registration";
+
+/** The signed-in account, if it has this role and has not finished signing up. Read from the database, as the session can be stale. */
+async function getUserToRegister(role: "user" | "provider") {
+  const user = await getCurrentUser({ withFullUser: true });
+  return user?.role === role && user.isProfileComplete === "toRegister" ? user : null;
+}
 
 export async function signIn(unsafeData: z.infer<typeof signInSchema>) {
   const { success, data } = signInSchema.safeParse(unsafeData);
@@ -99,15 +110,15 @@ export async function signUp(unsafeData: z.infer<typeof signUpSchema>) {
         role: UserTable.role,
         isProfileComplete: UserTable.isProfileComplete,
       });
-    if (user == null) return "Error creating user null user";
+    if (user == null) return SIGN_UP_FAILED;
 
     await createUserSession(user, await cookies());
 
     await sendWelcomeEmail(data.email, { firstName: data.name, role: data.role });
 
   } catch (error) {
-    console.log("Error creating user:", error);
-    return `${error}`;
+    console.error("Error creating user:", error);
+    return SIGN_UP_FAILED;
   }
 
   // A new customer or provider goes to their registration form first
@@ -120,54 +131,38 @@ export async function completeSignUpAsProvider(
   // Validate input data
   const { success, data } = completeSignUpProviderSchema.safeParse(unsafeData);
   if (!success) return "Unable to complete registration";
+  const { logoId, logoUrl, businessName, serviceCategory, description, location } = data;
 
-  const session = await cookies();
-  const user = await getUserFromSession(session);
-  if (!user) return "User not authenticated";
+  // Only accept a logo this app uploaded to its own bucket, under the key it was given.
+  if (!logoId || !logoUrl) return "Please select a business logo";
+  if (uploadedLogoKey(logoUrl) !== logoId) return "That logo upload is not valid";
 
-  // Insert provider data
   try {
-    await db.insert(ProviderTable).values({
-      userId: user.id,
-      logoId: data.logoId,
-      businessName: data.businessName,
-      serviceCategory: data.serviceCategory,
-      description: data.description,
-      location: data.location,
-    });
+    const user = await getUserToRegister("provider");
+    if (!user) return REGISTRATION_NOT_ALLOWED;
 
-    // update user's profile completion status
-    await db
-      .update(UserTable)
-      .set({ isProfileComplete: "completed" })
-      .where(eq(UserTable.id, user.id));
-
-    // Insert logo information
-    const logoValues = {
-      userId: user.id,
-      logoUrl: data.logoUrl ?? "",
-      logoId: data.logoId ?? "",
-    };
-    await db.insert(logoInfoTable).values(logoValues);
+    // All or nothing, so a failed save can be retried
+    await db.batch([
+      db.insert(logoInfoTable).values({ userId: user.id, logoUrl, logoId }),
+      db.insert(ProviderTable).values({
+        userId: user.id,
+        logoId,
+        businessName,
+        serviceCategory,
+        description,
+        location,
+      }),
+      db.update(UserTable).set({ isProfileComplete: "completed" }).where(eq(UserTable.id, user.id)),
+    ]);
 
     // Sync session data so middleware will see the user as completed
-    const updated = await db.query.UserTable.findFirst({
-      columns: { id: true, role: true, isProfileComplete: true },
-      where: eq(UserTable.id, user.id),
-    });
-    if (updated) {
-      await updateUserSessionData(
-        {
-          id: String(updated.id),
-          role: updated.role,
-          isProfileComplete: String(updated.isProfileComplete),
-        },
-        await cookies()
-      );
-    }
+    await updateUserSessionData(
+      { id: user.id, role: user.role, isProfileComplete: "completed" },
+      await cookies()
+    );
   } catch (error) {
-    console.log("Error completing registration:", error);
-    return `${error}`;
+    console.error("Error completing registration:", error);
+    return REGISTRATION_FAILED;
   }
   redirect("/dashboard");
 }
@@ -179,42 +174,27 @@ export async function completeSignUpAsCustomer(
   const { success, data } = completeSignUpCustomerSchema.safeParse(unsafeData);
   if (!success) return "Unable to complete registration";
 
-  const session = await cookies();
-  const user = await getUserFromSession(session);
-  if (!user) return "User not authenticated";
-
-  // Insert provider data
   try {
-    await db.insert(CustomerTable).values({
-      userId: user.id,
-      interests: data.interests,
-      location: data.location,
-    });
+    const user = await getUserToRegister("user");
+    if (!user) return REGISTRATION_NOT_ALLOWED;
 
-    // update user's profile completion status
-    await db
-      .update(UserTable)
-      .set({ isProfileComplete: "completed" })
-      .where(eq(UserTable.id, user.id));
+    await db.batch([
+      db.insert(CustomerTable).values({
+        userId: user.id,
+        interests: data.interests,
+        location: data.location,
+      }),
+      db.update(UserTable).set({ isProfileComplete: "completed" }).where(eq(UserTable.id, user.id)),
+    ]);
 
     // Sync session data so middleware will see the user as completed
-    const updated = await db.query.UserTable.findFirst({
-      columns: { id: true, role: true, isProfileComplete: true },
-      where: eq(UserTable.id, user.id),
-    });
-    if (updated) {
-      await updateUserSessionData(
-        {
-          id: String(updated.id),
-          role: updated.role,
-          isProfileComplete: String(updated.isProfileComplete),
-        },
-        await cookies()
-      );
-    }
+    await updateUserSessionData(
+      { id: user.id, role: user.role, isProfileComplete: "completed" },
+      await cookies()
+    );
   } catch (error) {
-    console.log("Error completing registration:", error);
-    return `${error}`;
+    console.error("Error completing registration:", error);
+    return REGISTRATION_FAILED;
   }
   redirect(CUSTOMER_HOME);
 }
