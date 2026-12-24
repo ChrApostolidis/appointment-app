@@ -106,8 +106,10 @@ export async function updateCustomerProfile(unsafeData: unknown): Promise<Profil
 
   try {
     if (await emailTaken(email, user.id)) return { error: "Email already in use" };
-    await db.update(UserTable).set({ name, email }).where(eq(UserTable.id, user.id));
-    await db.update(CustomerTable).set({ location }).where(eq(CustomerTable.userId, user.id));
+    await db.batch([
+      db.update(UserTable).set({ name, email }).where(eq(UserTable.id, user.id)),
+      db.update(CustomerTable).set({ location }).where(eq(CustomerTable.userId, user.id)),
+    ]);
   } catch (error) {
     console.error("Error updating customer profile:", error);
     return { error: "Could not save your profile. Try again later." };
@@ -139,18 +141,21 @@ export async function updateProviderProfile(unsafeData: unknown): Promise<Profil
         .innerJoin(logoInfoTable, eq(ProviderTable.logoId, logoInfoTable.logoId))
         .where(eq(ProviderTable.userId, user.id))
         .limit(1);
-      await db.insert(logoInfoTable).values({ logoId: logo.logoId, logoUrl: logo.logoUrl, userId: user.id });
     }
 
-    await db.update(UserTable).set({ name, email }).where(eq(UserTable.id, user.id));
-    await db
-      .update(ProviderTable)
-      .set({ businessName, serviceCategory, description, location, ...(logo ? { logoId: logo.logoId } : {}) })
-      .where(eq(ProviderTable.userId, user.id));
-
-    if (oldLogo && oldLogo.logoId !== logo?.logoId) {
-      await db.delete(logoInfoTable).where(eq(logoInfoTable.logoId, oldLogo.logoId));
-    }
+    await db.batch([
+      db.update(UserTable).set({ name, email }).where(eq(UserTable.id, user.id)),
+      db
+        .update(ProviderTable)
+        .set({ businessName, serviceCategory, description, location, ...(logo ? { logoId: logo.logoId } : {}) })
+        .where(eq(ProviderTable.userId, user.id)),
+      ...(logo
+        ? [db.insert(logoInfoTable).values({ logoId: logo.logoId, logoUrl: logo.logoUrl, userId: user.id })]
+        : []),
+      ...(oldLogo && oldLogo.logoId !== logo?.logoId
+        ? [db.delete(logoInfoTable).where(eq(logoInfoTable.logoId, oldLogo.logoId))]
+        : []),
+    ]);
   } catch (error) {
     console.error("Error updating provider profile:", error);
     return { error: "Could not save your profile. Try again later." };
@@ -165,41 +170,37 @@ export async function updateProviderProfile(unsafeData: unknown): Promise<Profil
   return { success: true };
 }
 
-export async function updateProviderWorkingHours(payload: unknown) {
+export async function updateProviderWorkingHours(payload: unknown): Promise<ProfileResult> {
   let rows: NormalizedHourRow[];
   try {
     rows = validateAndNormalizeHours(payload);
   } catch (error) {
     console.error("Invalid working hours payload", error);
-    throw new Response("Invalid working hours", { status: 400 });
+    // Our own errors name the day. Zod's are not meant for people.
+    if (error instanceof Error && !(error instanceof z.ZodError)) return { error: error.message };
+    return { error: "Check your working hours and try again" };
   }
 
   const user = await getCurrentUser();
-  if (!user || user.role !== "provider") throw new Response("Unauthorized", { status: 401 });
+  if (!user || user.role !== "provider") return { error: "You must be signed in as a provider" };
 
   const hoursJson = rowsToWeeklyHours(rows);
   const now = new Date();
 
-  await db
-    .insert(ProviderHoursTable)
-    .values({ userId: user.id, hours: hoursJson, updatedAt: now })
-    .onConflictDoUpdate({
-      target: ProviderHoursTable.userId,
-      set: { hours: hoursJson, updatedAt: now },
-    });
+  try {
+    await db
+      .insert(ProviderHoursTable)
+      .values({ userId: user.id, hours: hoursJson, updatedAt: now })
+      .onConflictDoUpdate({
+        target: ProviderHoursTable.userId,
+        set: { hours: hoursJson, updatedAt: now },
+      });
+  } catch (error) {
+    console.error("Error updating working hours:", error);
+    return { error: "Could not save your working hours. Try again later." };
+  }
 
-  const [saved] = await db
-    .select()
-    .from(ProviderHoursTable)
-    .where(eq(ProviderHoursTable.userId, user.id))
-    .limit(1);
-
-  return (
-    saved ?? {
-      userId: user.id,
-      hours: hoursJson,
-    }
-  );
+  return { success: true };
 }
 
 export async function getProviderWorkingHoursById(providerId: string) {
@@ -222,27 +223,34 @@ export async function getProviderClosedDates(providerId: string): Promise<string
   return data[0]?.closedDates ?? [];
 }
 
-export async function updateProviderClosedDates(input: unknown) {
+export async function updateProviderClosedDates(input: unknown): Promise<ProfileResult> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "provider") throw new Response("Unauthorized", { status: 401 });
+  if (!user || user.role !== "provider") return { error: "You must be signed in as a provider" };
 
   // A list of calendar days, each "YYYY-MM-DD", stored as given.
   const parsed = z.array(z.iso.date()).max(366).safeParse(input);
-  if (!parsed.success) throw new Response("Invalid dates", { status: 400 });
+  if (!parsed.success) return { error: "Check your closed dates and try again" };
   const dates = [...new Set(parsed.data)].sort();
 
   const now = new Date();
 
-  await db
-    .insert(ProviderHoursTable)
-    .values({
-      userId: user.id,
-      hours: {},
-      closedDates: dates,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: ProviderHoursTable.userId,
-      set: { closedDates: dates, updatedAt: now },
-    });
+  try {
+    await db
+      .insert(ProviderHoursTable)
+      .values({
+        userId: user.id,
+        hours: {},
+        closedDates: dates,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: ProviderHoursTable.userId,
+        set: { closedDates: dates, updatedAt: now },
+      });
+  } catch (error) {
+    console.error("Error updating closed dates:", error);
+    return { error: "Could not save your closed dates. Try again later." };
+  }
+
+  return { success: true };
 }

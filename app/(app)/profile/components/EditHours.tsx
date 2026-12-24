@@ -1,6 +1,8 @@
 "use client";
+import { useState } from "react";
 import { dayNames, orderedDayNames, WorkingHours } from "../data/hoursData";
 import { Button, cx, Toggle } from "@/app/components/ui/ui";
+import { Alert } from "@/app/components/ui/extra";
 import { Dropdown } from "@/app/components/ui/Menu";
 import { useToast } from "@/app/components/ui/Toast";
 import { updateProviderWorkingHours } from "../actions/profileActions";
@@ -20,16 +22,28 @@ export default function EditHours({
   setTempHours,
 }: EditHoursProps) {
   const toast = useToast();
+  // The modal unmounts this form when it closes, so a reopened window starts clean.
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
+    setError(null);
+    setIsSaving(true);
     try {
-      await updateProviderWorkingHours(tempHours);
+      const res = await updateProviderWorkingHours(tempHours);
+      if ("error" in res) {
+        setError(res.error);
+        return;
+      }
+      setWorkingHours(structuredClone(tempHours));
+      setIsModalOpen(false);
       toast({ variant: "success", title: "Working hours saved" });
-    } catch (error) {
-      console.error("Failed to update working hours:", error);
+    } catch (err) {
+      console.error("Failed to update working hours:", err);
+      setError("Could not save your working hours. Check your connection and try again.");
+    } finally {
+      setIsSaving(false);
     }
-    setWorkingHours(structuredClone(tempHours));
-    setIsModalOpen(false);
   };
 
   const toggleDay = (day: string) => {
@@ -105,9 +119,14 @@ export default function EditHours({
           </div>
         ))}
       </div>
+      {error && (
+        <div role="alert" className="mt-4">
+          <Alert variant="danger">{error}</Alert>
+        </div>
+      )}
       <div className="mt-4 flex justify-end">
-        <Button variant="primary" onClick={() => handleSave()}>
-          Save changes
+        <Button variant="primary" onClick={() => handleSave()} disabled={isSaving}>
+          {isSaving ? "Saving..." : "Save changes"}
         </Button>
       </div>
     </>

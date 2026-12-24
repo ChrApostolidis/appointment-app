@@ -15,14 +15,16 @@ type WorkingHoursProps = {
 
 export default function WorkingHours({ data }: WorkingHoursProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // Saving closed dates first stores empty hours, which means they are not set yet.
+  const saved = data && Object.keys(data).length > 0 ? data : null;
   const [workingHours, setWorkingHours] = useState<WorkingHours>(() =>
-    structuredClone(data ?? workingHoursData)
+    structuredClone(saved ?? workingHoursData)
   );
   const [tempHours, setTempHours] = useState<WorkingHours>(() =>
-    structuredClone(data ?? workingHoursData)
+    structuredClone(saved ?? workingHoursData)
   );
 
-  const [hasHours, setHasHours] = useState(data !== null);
+  const [hasHours, setHasHours] = useState(saved !== null);
 
   const handleOpenModal = () => {
     setTempHours(structuredClone(workingHours));

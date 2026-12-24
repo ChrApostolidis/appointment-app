@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { locationSchema } from "@/auth/schema";
-import { categories } from "@/app/registerForms/data";
+import { locationSchema, providerFields } from "@/auth/schema";
+import { dayNames } from "./data/hoursData";
 
 const DAY_NAMES = [
   "monday",
@@ -83,7 +83,7 @@ function normalizeEntry(day: DayName, entry: DayEntry) {
   const end = pad(entry.end);
 
   if (toMinutes(start) >= toMinutes(end)) {
-    throw new Error(`Start time must be before end time for ${day}`);
+    throw new Error(`Opening time must be before closing time on ${dayNames[day]}`);
   }
 
   return { start, end, enabled: true };
@@ -108,13 +108,9 @@ const accountFields = {
 
 export const updateCustomerProfileSchema = z.object(accountFields);
 
-const categoryNames = categories.map((c) => c.name);
-
 export const updateProviderProfileSchema = z.object({
   ...accountFields,
-  businessName: z.string().trim().min(5, "Business name must be at least 5 characters").max(100, "Business name must be 100 characters or less"),
-  serviceCategory: z.string().refine((c) => categoryNames.includes(c), "Choose a profession from the list"),
-  description: z.string().trim().min(10, "Description must be at least 10 characters").max(250, "Description must be 250 characters or less"),
+  ...providerFields,
   /** A logo the browser just uploaded to S3. Leave it out to keep the current one. */
   logo: z.object({ logoId: z.string(), logoUrl: z.url() }).optional(),
 });

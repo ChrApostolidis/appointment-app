@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pencil, X } from "lucide-react";
 import { Button, Panel, PanelHeader } from "@/app/components/ui/ui";
 import { Modal } from "@/app/components/ui/Modal";
+import { Alert } from "@/app/components/ui/extra";
 import { useToast } from "@/app/components/ui/Toast";
 import { updateProviderClosedDates } from "../actions/profileActions";
 import { addMonths, format, startOfMonth, startOfToday } from "date-fns";
@@ -19,6 +20,7 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
   const [closedDates, setClosedDates] = useState<string[]>(initialDates);
   const [pendingDates, setPendingDates] = useState<string[]>(initialDates);
   const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const today = startOfToday();
 
@@ -38,21 +40,28 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
   };
 
   const handleSave = async () => {
+    setError(null);
     setIsSaving(true);
     try {
-      await updateProviderClosedDates(pendingDates);
+      const res = await updateProviderClosedDates(pendingDates);
+      if ("error" in res) {
+        setError(res.error);
+        return;
+      }
       setClosedDates(pendingDates);
+      setIsModalOpen(false);
       toast({ variant: "success", title: "Closed dates saved" });
     } catch (err) {
       console.error("Failed to update closed dates:", err);
+      setError("Could not save your closed dates. Check your connection and try again.");
     } finally {
       setIsSaving(false);
-      setIsModalOpen(false);
     }
   };
 
   const handleOpen = () => {
     setPendingDates(closedDates);
+    setError(null);
     setIsModalOpen(true);
   };
 
@@ -148,6 +157,12 @@ export default function ClosedDates({ initialDates }: ClosedDatesProps) {
                   </li>
                 ))}
             </ul>
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="mt-4">
+            <Alert variant="danger">{error}</Alert>
           </div>
         )}
       </Modal>
