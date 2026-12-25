@@ -1,5 +1,6 @@
 import {
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -10,6 +11,7 @@ import {
   varchar,
   jsonb,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const userRoles = ["admin", "user", "provider"] as const;
 export type UserRole = (typeof userRoles)[number];
@@ -193,6 +195,37 @@ export const messagesTable = pgTable(
 
 export type Message = typeof messagesTable.$inferSelect;
 
+export const ratingsTable = pgTable(
+  "ratings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => ProviderTable.userId, { onDelete: "cascade" }),
+    customerId: uuid("customer_id")
+      .notNull()
+      .references(() => UserTable.id, { onDelete: "cascade" }),
+    stars: integer("stars").notNull(),
+    review: varchar("review", { length: 500 }),
+    reply: varchar("reply", { length: 500 }),
+    repliedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("ratings_provider_customer_idx").on(
+      table.providerId,
+      table.customerId
+    ),
+    check("ratings_stars_range", sql`${table.stars} between 1 and 5`),
+  ]
+);
+
+export type Rating = typeof ratingsTable.$inferSelect;
+
 // Database mapping for drizzle generic
 export type Database = {
   UserTable: typeof UserTable;
@@ -202,4 +235,5 @@ export type Database = {
   servicesTable: typeof servicesTable;
   conversationsTable: typeof conversationsTable;
   messagesTable: typeof messagesTable;
+  ratingsTable: typeof ratingsTable;
 };
