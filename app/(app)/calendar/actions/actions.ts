@@ -7,6 +7,7 @@ import {
   UserRole,
   UserTable,
 } from "@/drizzle/schema";
+import { updateBookingsToCompleted } from "@/lib/appointmentStatus";
 import { eq } from "drizzle-orm";
 
 export async function getAppoinmentsByIdAndRole(
@@ -18,6 +19,8 @@ export async function getAppoinmentsByIdAndRole(
   }
 
   try {
+    await updateBookingsToCompleted();
+
     const baseSelection = {
       id: appoinmentsTable.id,
       startAt: appoinmentsTable.startAt,

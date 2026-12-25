@@ -2,6 +2,10 @@
 
 import { formatTime } from "@/app/(app)/book/utils/helper";
 import { formatAppDate } from "@/lib/appTime";
+import {
+  updateBookingsToCompleted,
+  updateExpiredPendingBookingsToCanceled,
+} from "@/lib/appointmentStatus";
 import { sendCancelledEmail, sendConfirmedEmail } from "@/lib/mail";
 import { getCurrentUser } from "@/auth/currentUser";
 import { db } from "@/drizzle/db";
@@ -17,8 +21,8 @@ import {
   count,
   desc,
   eq,
+  gt,
   inArray,
-  lte,
   type SQL,
 } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -36,6 +40,8 @@ export type Bookings = {
   location: string;
   logoUrl: string | null;
   date: string;
+  /** False once it has started. The demo screens leave it out. */
+  canReschedule?: boolean;
 };
 
 export type ProviderBookings = {
@@ -131,8 +137,8 @@ export async function getBookedAppointments(
   if (!userId) {
     throw new Error("User ID is required to fetch appointments.");
   }
-  updateBookingsToCompleted();
-  updateExpiredPendingBookingsToCanceled();
+  await updateBookingsToCompleted();
+  await updateExpiredPendingBookingsToCanceled();
 
   const { status, pageSize, offset } = normalizeOptions(options);
 
@@ -192,8 +198,10 @@ export async function getBookedAppointments(
       knownCounts ? null : countsQuery(),
     ]);
 
+    const now = new Date();
     const appointments: Bookings[] = rows.map((appointment) => ({
       ...appointment,
+      canReschedule: appointment.startAt > now,
       startAt: formatTime(appointment.startAt),
       endAt: formatTime(appointment.endAt),
       date: formatAppDate(appointment.startAt),
@@ -307,7 +315,8 @@ async function setOwnBookingStatus(
       and(
         eq(appoinmentsTable.id, appointmentId),
         eq(appoinmentsTable.providerId, user.id),
-        inArray(appoinmentsTable.status, from)
+        inArray(appoinmentsTable.status, from),
+        to === "Cancelled" ? gt(appoinmentsTable.endAt, new Date()) : undefined
       )
     )
     .returning({ id: appoinmentsTable.id });
@@ -378,66 +387,4 @@ export async function confirmBooking(appointmentId: string) {
     console.error("Failed to confirm booking:", err);
     throw new Error("Could not confirm booking");
   }
-}
-
-export async function updateBookingsToCompleted() {
-  const cutoff = new Date(Date.now() - 60_000); // current time minus 1 minute to account for any slight delays
-  await db
-    .update(appoinmentsTable)
-    .set({ status: "Completed", updatedAt: new Date() })
-    .where(
-      and(
-        lte(appoinmentsTable.startAt, cutoff),
-        inArray(appoinmentsTable.status, ["Upcoming"])
-      )
-    );
-}
-
-export async function updateExpiredPendingBookingsToCanceled() {
-  const cutoff = new Date(Date.now() - 60_000);
-
-  const expired = await db
-    .select({
-      startAt: appoinmentsTable.startAt,
-      endAt: appoinmentsTable.endAt,
-      email: UserTable.email,
-      name: UserTable.name,
-      businessName: ProviderTable.businessName,
-      serviceCategory: ProviderTable.serviceCategory,
-      serviceName: appoinmentsTable.serviceName,
-    })
-    .from(appoinmentsTable)
-    .innerJoin(UserTable, eq(appoinmentsTable.customerId, UserTable.id))
-    .innerJoin(ProviderTable, eq(appoinmentsTable.providerId, ProviderTable.userId))
-    .where(
-      and(
-        lte(appoinmentsTable.startAt, cutoff),
-        eq(appoinmentsTable.status, "Pending")
-      )
-    );
-
-  if (expired.length === 0) return;
-
-  await db
-    .update(appoinmentsTable)
-    .set({ status: "Cancelled", updatedAt: new Date() })
-    .where(
-      and(
-        lte(appoinmentsTable.startAt, cutoff),
-        eq(appoinmentsTable.status, "Pending")
-      )
-    );
-
-  await Promise.all(
-    expired.map((appt) =>
-      sendCancelledEmail(appt.email, {
-        name: appt.name,
-        startAt: appt.startAt.toISOString(),
-        endAt: appt.endAt.toISOString(),
-        businessName: appt.businessName,
-        serviceCategory: appt.serviceCategory,
-        ...(appt.serviceName ? { serviceName: appt.serviceName } : {}),
-      })
-    )
-  );
 }

@@ -5,6 +5,10 @@ import { appoinmentsTable, servicesTable, UserTable } from "@/drizzle/schema";
 import { desc, eq } from "drizzle-orm";
 import { formatTime } from "@/app/(app)/book/utils/helper";
 import { formatAppDate } from "@/lib/appTime";
+import {
+  updateBookingsToCompleted,
+  updateExpiredPendingBookingsToCanceled,
+} from "@/lib/appointmentStatus";
 
 export type DashboardStats = {
   total: number;
@@ -29,6 +33,9 @@ export type DashboardStats = {
 export async function getDashboardStats(
   providerId: string
 ): Promise<DashboardStats> {
+  await updateBookingsToCompleted();
+  await updateExpiredPendingBookingsToCanceled();
+
   const [allAppointments, recentRaw, services] = await Promise.all([
     db
       .select({

@@ -4,7 +4,7 @@ import { addMinutes } from "@/app/(app)/book/utils/helper";
 import { db } from "@/drizzle/db";
 import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { getCurrentUser } from "@/auth/currentUser";
 import { sendRescheduledEmail } from "@/lib/mail";
 
@@ -27,6 +27,7 @@ export async function POST(req: Request) {
       customerId: appoinmentsTable.customerId,
       providerId: appoinmentsTable.providerId,
       status: appoinmentsTable.status,
+      startAt: appoinmentsTable.startAt,
       serviceName: appoinmentsTable.serviceName,
       customerEmail: UserTable.email,
       customerName: UserTable.name,
@@ -51,6 +52,12 @@ export async function POST(req: Request) {
       { status: 409 }
     );
   }
+  if (appointment.startAt <= new Date()) {
+    return NextResponse.json(
+      { error: "This appointment has already started, so it can't be rescheduled" },
+      { status: 409 }
+    );
+  }
 
   // The new time must be one of the provider's free slots, and the end is always one slot later.
   const newStart = new Date(parsed.data.startAt);
@@ -63,10 +70,25 @@ export async function POST(req: Request) {
   }
 
   try {
-    await db
+    // Checked again in the update: the appointment may have started or changed since it was read.
+    const updated = await db
       .update(appoinmentsTable)
       .set({ startAt: newStart, endAt: newEnd, status: "Pending", updatedAt: new Date() })
-      .where(eq(appoinmentsTable.id, appointmentId));
+      .where(
+        and(
+          eq(appoinmentsTable.id, appointmentId),
+          inArray(appoinmentsTable.status, ["Pending", "Upcoming"]),
+          gt(appoinmentsTable.startAt, new Date())
+        )
+      )
+      .returning({ id: appoinmentsTable.id });
+
+    if (updated.length === 0) {
+      return NextResponse.json(
+        { error: "This appointment can no longer be rescheduled" },
+        { status: 409 }
+      );
+    }
   } catch (error) {
     console.error("Error rescheduling appointment:", error);
     return NextResponse.json({ error: "Error rescheduling appointment" }, { status: 500 });

@@ -4,6 +4,7 @@ import { db } from "@/drizzle/db";
 import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { count, desc, eq, gte, sum } from "drizzle-orm";
 import { todayKey, zonedDateTime } from "@/lib/appTime";
+import { updateBookingsToCompleted } from "@/lib/appointmentStatus";
 
 export type AdminStats = {
   totalUsers: number;
@@ -13,6 +14,8 @@ export type AdminStats = {
 };
 
 export async function getAdminStats(): Promise<AdminStats> {
+  await updateBookingsToCompleted();
+
   const firstOfMonth = zonedDateTime(`${todayKey().slice(0, 7)}-01`, "00:00");
 
   const [
@@ -55,6 +58,8 @@ export type RecentAppointment = {
 export async function getRecentAppointments(
   limit = 10,
 ): Promise<RecentAppointment[]> {
+  await updateBookingsToCompleted();
+
   return db
     .select({
       id: appoinmentsTable.id,

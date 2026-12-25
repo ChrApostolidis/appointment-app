@@ -64,6 +64,16 @@ export default function AppointmentCard({ bookings }: AppointmentCardProps) {
       });
       const data = await res.json();
 
+      // A refusal says why, and the card may be out of date.
+      if (res.status === 409) {
+        toast({
+          variant: "danger",
+          title: "Could not reschedule",
+          description: data.error,
+        });
+        router.refresh();
+        return;
+      }
       if (!res.ok) {
         throw new Error(data.error || "Request failed");
       }
@@ -101,7 +111,8 @@ export default function AppointmentCard({ bookings }: AppointmentCardProps) {
     }
   };
 
-  const canReschedule = status === "Pending" || status === "Upcoming";
+  const canReschedule =
+    (status === "Pending" || status === "Upcoming") && bookings.canReschedule !== false;
 
   return (
     <Panel className="p-4">
