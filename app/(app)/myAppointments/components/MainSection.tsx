@@ -8,6 +8,7 @@ import {
   ProviderBookings,
   StatusCounts,
 } from "../actions/actions";
+import type { MyRating } from "@/app/(app)/ratings/schema";
 import { userType } from "@/app/registerForms/components/LockedRegisterForm";
 import ProviderAppointmentCard from "./ProviderAppointmentCard";
 import { Pagination } from "@/app/components/ui/Pagination";
@@ -48,6 +49,7 @@ export default function MainSection({
   pageSize,
   totalCount,
   statusCounts,
+  myRatings,
 }: {
   bookings: Bookings[] | ProviderBookings[];
   user: userType;
@@ -56,6 +58,8 @@ export default function MainSection({
   pageSize: number;
   totalCount: number;
   statusCounts: StatusCounts;
+  /** The customer's ratings by provider id. */
+  myRatings?: Record<string, MyRating>;
 }) {
   const emptyCopy = EMPTY_STATE_COPY[currentTab];
 
@@ -71,6 +75,11 @@ export default function MainSection({
                 <AppointmentCard
                   key={booking.appointmentId}
                   bookings={booking as Bookings}
+                  rating={
+                    myRatings
+                      ? (myRatings[(booking as Bookings).providerId] ?? null)
+                      : undefined
+                  }
                 />
               ) : (
                 <ProviderAppointmentCard

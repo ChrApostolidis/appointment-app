@@ -16,14 +16,18 @@ import { getProviderWorkingHoursById } from "@/app/(app)/profile/actions/profile
 import { getProviderById, singleProvider } from "@/app/(app)/book/actions/actions";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import type { MyRating } from "@/app/(app)/ratings/schema";
+import RatingControl from "./RatingControl";
 
 type AppointmentCardProps = {
   bookings: Bookings;
+  /** Null when not rated yet. The demo screens leave it out, which hides the rating button. */
+  rating?: MyRating | null;
 };
 
 const KNOWN_STATUSES: readonly Status[] = ["Pending", "Upcoming", "Completed", "Cancelled"];
 
-export default function AppointmentCard({ bookings }: AppointmentCardProps) {
+export default function AppointmentCard({ bookings, rating }: AppointmentCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
   const toast = useToast();
@@ -156,7 +160,7 @@ export default function AppointmentCard({ bookings }: AppointmentCardProps) {
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3 md:justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
           {KNOWN_STATUSES.includes(status) ? (
             <StatusLabel status={status} />
           ) : (
@@ -174,6 +178,13 @@ export default function AppointmentCard({ bookings }: AppointmentCardProps) {
             >
               Reschedule
             </Button>
+          )}
+          {status === "Completed" && rating !== undefined && (
+            <RatingControl
+              providerId={bookings.providerId}
+              businessName={bookings.businessName}
+              rating={rating}
+            />
           )}
         </div>
       </div>

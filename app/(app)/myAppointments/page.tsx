@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/auth/currentUser";
 import { PageContainer } from "@/app/components/ui/PageContainer";
 import { PageHeader } from "@/app/components/ui/ui";
+import { getMyRatings } from "@/app/(app)/ratings/queries";
 
 import {
   AppointmentStatusTab,
@@ -46,18 +47,14 @@ export default async function AppointmentsPage({
     Number(pickFirst(sp.pageSize)) || DEFAULT_PAGE_SIZE
   );
 
-  const { appointments, totalCount, statusCounts, tab } =
-    user.role === "user"
-      ? await getBookedAppointments(user.id, {
-          status: requestedTab,
-          page,
-          pageSize,
-        })
-      : await getBookedAppointmentsForProvider(user.id, {
-          status: requestedTab,
-          page,
-          pageSize,
-        });
+  const options = { status: requestedTab, page, pageSize };
+  const [{ appointments, totalCount, statusCounts, tab }, myRatings] =
+    await Promise.all([
+      user.role === "user"
+        ? getBookedAppointments(user.id, options)
+        : getBookedAppointmentsForProvider(user.id, options),
+      user.role === "user" ? getMyRatings() : undefined,
+    ]);
 
   return (
     <>
@@ -78,6 +75,7 @@ export default async function AppointmentsPage({
           pageSize={pageSize}
           totalCount={totalCount}
           statusCounts={statusCounts}
+          myRatings={myRatings}
         />
       </PageContainer>
     </>
