@@ -1,32 +1,33 @@
 "use client";
 
 import Image from "next/image";
-import { Avatar } from "@/app/components/ui/ui";
+import { useState } from "react";
+import { initialsOf } from "@/app/components/ui/ui";
 import { singleProvider } from "../actions/actions";
 
-/** Provider logo, or the initials avatar when there is none. Fixed 56px square. */
-export default function ImageRender({
-  provider,
-  className,
-}: {
-  provider: singleProvider;
-  className?: string;
-}) {
-  if (!provider.logoUrl) {
-    return <Avatar name={provider.businessName} size="lg" />;
+/** Provider image that fills its container, or the initials when there is none or it can't load. */
+export default function ImageRender({ provider }: { provider: singleProvider }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  if (!provider.logoUrl || failedUrl === provider.logoUrl) {
+    return (
+      <div
+        aria-hidden
+        className="flex h-full w-full items-center justify-center bg-primary-muted text-2xl font-semibold text-primary"
+      >
+        {initialsOf(provider.businessName)}
+      </div>
+    );
   }
 
   return (
-    <div
-      className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-surface-sunken ${className ?? ""}`}
-    >
-      <Image
-        src={provider.logoUrl}
-        alt={`${provider.businessName} logo`}
-        fill
-        className="object-cover"
-        sizes="56px"
-      />
-    </div>
+    <Image
+      src={provider.logoUrl}
+      alt={`${provider.businessName} logo`}
+      fill
+      className="object-cover"
+      sizes="120px"
+      onError={() => setFailedUrl(provider.logoUrl ?? null)}
+    />
   );
 }

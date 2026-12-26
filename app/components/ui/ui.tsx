@@ -429,6 +429,16 @@ export function Kbd({ children }: { children: ReactNode }) {
   );
 }
 
+/** Up to two capital letters from a name. */
+export const initialsOf = (name: string) =>
+  name
+    .split(" ")
+    .filter((p) => /^[a-z]/i.test(p))
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
 export function Avatar({
   name,
   src,
@@ -440,13 +450,7 @@ export function Avatar({
   size?: "sm" | "md" | "lg";
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const initials = name
-    .split(" ")
-    .filter((p) => /^[a-z]/i.test(p))
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const initials = initialsOf(name);
   const s = size === "sm" ? "h-7 w-7 text-[11px]" : size === "lg" ? "h-14 w-14 text-lg" : "h-10 w-10 text-sm";
   if (src && failedSrc !== src) {
     const px = size === "sm" ? 28 : size === "lg" ? 56 : 40;
