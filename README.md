@@ -7,7 +7,7 @@
 <p align="center">A booking platform where customers describe their problem, get matched to the right kind of provider, and book a time that is really free.</p>
 <p align="center"><a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a></p>
 
-<p align="center"><img src="docs/media/book.png" alt="The Book page: the AI specialist finder above a list of providers, each with its next free time" width="100%"></p>
+<p align="center"><img src="docs/media/book.png" alt="The Book page: the AI specialist finder above a list of providers with their ratings and next free times" width="100%"></p>
 
 ## Contents
 
