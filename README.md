@@ -230,7 +230,7 @@ proxy.ts            refreshes sessions and guards protected routes
 
 ## Roadmap
 
-- [ ] Ratings and reviews from customers after a completed booking
+- [x] Ratings and reviews from customers after a completed booking
 - [ ] Live chat delivery instead of polling
 
 ## License

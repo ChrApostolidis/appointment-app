@@ -8,6 +8,9 @@ import { ButtonLink, Panel, PanelHeader, PageHeader } from "@/app/components/ui/
 import { StatCard } from "@/app/components/ui/extra";
 import RecentAppointments from "./components/RecentAppointments";
 import { formatPrice } from "@/lib/utils";
+import { getProviderById } from "@/app/(app)/book/actions/actions";
+import { getRatingSummaries, getReviewsPage } from "@/app/(app)/ratings/queries";
+import ReviewReplies from "./components/ReviewReplies";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser({
@@ -19,7 +22,21 @@ export default async function DashboardPage() {
     redirect(CUSTOMER_HOME);
   }
 
-  const stats = await getDashboardStats(user.id);
+  // A failed ratings or reviews read says so or shows nothing: the dashboard works without them.
+  const [stats, provider, rating, reviews] = await Promise.all([
+    getDashboardStats(user.id),
+    getProviderById(user.id),
+    getRatingSummaries([user.id])
+      .then((summaries) => summaries[user.id] ?? null)
+      .catch((error) => {
+        console.error("Error fetching rating:", error);
+        return undefined;
+      }),
+    getReviewsPage(user.id).catch((error) => {
+      console.error("Error fetching reviews:", error);
+      return null;
+    }),
+  ]);
 
   const statCards = [
     { label: "Total Bookings", value: String(stats.total) },
@@ -92,6 +109,13 @@ export default async function DashboardPage() {
             </Panel>
           </div>
         </div>
+
+        <ReviewReplies
+          providerId={user.id}
+          businessName={provider?.businessName ?? user.name}
+          rating={rating}
+          firstPage={reviews}
+        />
       </PageContainer>
     </>
   );

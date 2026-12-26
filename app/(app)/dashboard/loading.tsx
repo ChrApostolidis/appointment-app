@@ -9,6 +9,7 @@ export default function DashboardLoading() {
         ))}
       </div>
       <PanelSkeleton className="h-80" />
+      <PanelSkeleton className="mt-6 h-60" />
     </PageSkeleton>
   );
 }
