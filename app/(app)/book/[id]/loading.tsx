@@ -7,6 +7,7 @@ export default function ProviderLoading() {
         <PanelSkeleton className="h-36" />
         <PanelSkeleton className="h-56" />
         <PanelSkeleton className="h-56" />
+        <PanelSkeleton className="h-56" />
       </div>
     </PageSkeleton>
   );

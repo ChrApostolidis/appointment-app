@@ -23,6 +23,8 @@ import {
   getProviderClosedDates,
   getProviderWorkingHoursById,
 } from "@/app/(app)/profile/actions/profileActions";
+import { getRatingSummaries } from "@/app/(app)/ratings/queries";
+import type { RatingSummary } from "@/app/(app)/ratings/schema";
 import { getCurrentUser } from "@/auth/currentUser";
 
 export interface providers {
@@ -37,6 +39,8 @@ export interface providers {
   // ISO string of the next free slot, null when there is none
   /** Formatted on the server, like the provider page, e.g. "Wed, 16 Dec, 09:00". */
   nextSlotLabel?: string | null;
+  /** null when nobody has rated them, left out when ratings weren't read. */
+  rating?: RatingSummary | null;
 }
 
 // The getProviders joins the tables 'providers' and 'logo_info' to fetch provider details along with their logo URLs.
@@ -157,6 +161,12 @@ export async function getFilteredProviders(
     filteredProviders = filteredProviders.slice(startIndex, endIndex);
   }
 
+  // A failed read leaves the ratings out: booking works without them.
+  const ratingsRead = getRatingSummaries(filteredProviders.map((p) => p.userId)).catch((error) => {
+    console.error("Error fetching ratings:", error);
+    return null;
+  });
+
   filteredProviders = await Promise.all(
     filteredProviders.map(async (provider) => {
       try {
@@ -168,6 +178,14 @@ export async function getFilteredProviders(
       }
     })
   );
+
+  const ratings = await ratingsRead;
+  if (ratings) {
+    filteredProviders = filteredProviders.map((provider) => ({
+      ...provider,
+      rating: ratings[provider.userId] ?? null,
+    }));
+  }
 
   return { filteredProviders, totalCount };
 }

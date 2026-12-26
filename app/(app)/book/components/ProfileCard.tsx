@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ButtonLink, EmptyState, Panel } from "@/app/components/ui/ui";
 import type { providers } from "../actions/actions";
 import ImageRender from "./ImageRender";
+import ProviderRating from "@/app/(app)/ratings/components/ProviderRating";
 
 export default function ProfileCard({
   providers,
@@ -60,6 +61,11 @@ export default function ProfileCard({
               <p className="text-sm text-muted-foreground">
                 {provider.serviceCategory}
               </p>
+              {provider.rating !== undefined && (
+                <div className="mt-1">
+                  <ProviderRating rating={provider.rating} />
+                </div>
+              )}
               <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                 {provider.description || "No description available."}
               </p>

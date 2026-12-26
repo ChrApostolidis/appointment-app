@@ -12,6 +12,8 @@ import { getProviderWorkingHoursById } from "@/app/(app)/profile/actions/profile
 import { getProviderServices } from "@/app/(app)/providerServices/actions/serviceActions";
 import { PageContainer } from "@/app/components/ui/PageContainer";
 import { ButtonLink } from "@/app/components/ui/ui";
+import { getRatingSummaries, getReviewsPage } from "@/app/(app)/ratings/queries";
+import ProviderReviews from "@/app/(app)/ratings/components/ProviderReviews";
 
 export default async function ProviderProfilePage({
   params,
@@ -33,10 +35,21 @@ export default async function ProviderProfilePage({
   const provider: singleProvider | null = await getProviderById(id);
   if (!provider) notFound();
 
-  const [nextAvailableSlot, workingHours, services] = await Promise.all([
+  // A failed ratings or reviews read says so or shows nothing: booking works without them.
+  const [nextAvailableSlot, workingHours, services, rating, reviews] = await Promise.all([
     getNextAvailableSlot(id),
     getProviderWorkingHoursById(id),
     getProviderServices(id, true),
+    getRatingSummaries([id])
+      .then((summaries) => summaries[id] ?? null)
+      .catch((error) => {
+        console.error("Error fetching rating:", error);
+        return undefined;
+      }),
+    getReviewsPage(id).catch((error) => {
+      console.error("Error fetching reviews:", error);
+      return null;
+    }),
   ]);
 
   return (
@@ -58,6 +71,7 @@ export default async function ProviderProfilePage({
             services={services}
             initialDate={initialDate}
             autoOpen={autoOpen}
+            rating={rating}
           />
           <ServiceSection
             provider={provider}
@@ -65,6 +79,12 @@ export default async function ProviderProfilePage({
             userRole={currentUser.role}
             currentUserId={currentUser.id}
             services={services}
+          />
+          <ProviderReviews
+            providerId={id}
+            businessName={provider.businessName}
+            rating={rating}
+            firstPage={reviews}
           />
         </div>
       </PageContainer>

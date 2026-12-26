@@ -410,9 +410,21 @@ export function Alert({
   );
 }
 
-export function RatingStars({ value, size = 16, count }: { value: number; size?: number; count?: number }) {
+export function RatingStars({
+  value,
+  size = 16,
+  count,
+  hideValue = false,
+}: {
+  value: number;
+  size?: number;
+  count?: number;
+  /** Stars only, for one person's rating. */
+  hideValue?: boolean;
+}) {
+  const from = count === undefined ? "" : ` from ${count} ${count === 1 ? "rating" : "ratings"}`;
   return (
-    <span className="inline-flex items-center gap-1.5" role="img" aria-label={`Rated ${value} out of 5`}>
+    <span className="inline-flex items-center gap-1.5" role="img" aria-label={`Rated ${value.toFixed(1)} out of 5${from}`}>
       <span className="flex gap-0.5">
         {Array.from({ length: 5 }, (_, i) => {
           const fill = Math.max(0, Math.min(1, value - i));
@@ -426,7 +438,7 @@ export function RatingStars({ value, size = 16, count }: { value: number; size?:
           );
         })}
       </span>
-      <span className="text-sm font-medium text-foreground">{value.toFixed(1)}</span>
+      {!hideValue && <span className="text-sm font-medium text-foreground">{value.toFixed(1)}</span>}
       {count !== undefined && <span className="text-sm text-muted-foreground">({count})</span>}
     </span>
   );
