@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, asc, eq, gt, inArray, or } from "drizzle-orm";
+import { and, asc, eq, gt, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Resend } from "resend";
 import { db } from "@/drizzle/db";
@@ -16,14 +16,15 @@ import { formatAppDayTime } from "@/lib/appTime";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const ACTIVE_STATUSES = ["Upcoming", "Pending"];
-
-/** Bookings that have not happened yet and are not cancelled, on either side of the user. */
+/** Bookings that are not finished or cancelled, on either side of the user. Unconfirmed ones lapse at their start. */
 function upcomingFor(userId: string) {
+  const now = new Date();
   return and(
     or(eq(appoinmentsTable.customerId, userId), eq(appoinmentsTable.providerId, userId)),
-    inArray(appoinmentsTable.status, ACTIVE_STATUSES),
-    gt(appoinmentsTable.startAt, new Date())
+    or(
+      and(eq(appoinmentsTable.status, "Upcoming"), gt(appoinmentsTable.endAt, now)),
+      and(eq(appoinmentsTable.status, "Pending"), gt(appoinmentsTable.startAt, now))
+    )
   );
 }
 
