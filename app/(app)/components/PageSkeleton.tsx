@@ -13,7 +13,7 @@ export default function PageSkeleton({
   return (
     <PageContainer size={size}>
       <div role="status" aria-busy="true">
-        <div className="mb-5">
+        <div className="mb-6">
           <Skeleton className="h-6 w-48" />
           <Skeleton className="mt-2 h-4 w-72 max-w-full" />
         </div>
