@@ -1,19 +1,16 @@
-import PageSkeleton, { PanelSkeleton } from "@/app/(app)/components/PageSkeleton";
+import PageSkeleton from "@/app/(app)/components/PageSkeleton";
+import { ListCardSkeletons } from "@/app/components/ui/ListCard";
 import { Skeleton } from "@/app/components/ui/extra";
 
 export default function MyAppointmentsLoading() {
   return (
     <PageSkeleton>
-      <div className="mb-4 flex gap-2">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-8 w-24" />
+      <div className="mb-4 flex h-10 items-center gap-2 overflow-hidden border-b border-border">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-5 w-24 shrink-0" />
         ))}
       </div>
-      <div className="space-y-3">
-        {Array.from({ length: 4 }, (_, i) => (
-          <PanelSkeleton key={i} className="h-24" />
-        ))}
-      </div>
+      <ListCardSkeletons count={5} label="Loading appointments..." />
     </PageSkeleton>
   );
 }

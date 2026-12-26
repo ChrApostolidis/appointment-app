@@ -1,7 +1,8 @@
 "use client";
 
 import { CalendarClock, CalendarDays, Clock, MapPin } from "lucide-react";
-import { Avatar, Button, Panel, StatusLabel, type Status } from "@/app/components/ui/ui";
+import { Button, StatusLabel, type Status } from "@/app/components/ui/ui";
+import { ListCard } from "@/app/components/ui/ListCard";
 import { useToast } from "@/app/components/ui/Toast";
 import { Bookings } from "../actions/actions";
 import { Modal } from "@/app/components/ui/Modal";
@@ -15,7 +16,7 @@ import { WorkingHours } from "@/app/(app)/profile/data/hoursData";
 import { getProviderWorkingHoursById } from "@/app/(app)/profile/actions/profileActions";
 import { getProviderById, singleProvider } from "@/app/(app)/book/actions/actions";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import ImageRender from "@/app/(app)/book/components/ImageRender";
 import type { MyRating } from "@/app/(app)/ratings/schema";
 import RatingControl from "./RatingControl";
 
@@ -48,8 +49,6 @@ export default function AppointmentCard({ bookings, rating }: AppointmentCardPro
     undefined,
   );
   const [provider, setProvider] = useState<singleProvider | null>(null);
-  const [failedLogo, setFailedLogo] = useState<string | null>(null);
-  const showLogo = bookings.logoUrl && failedLogo !== bookings.logoUrl;
 
   const handleReschedule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,57 +117,21 @@ export default function AppointmentCard({ bookings, rating }: AppointmentCardPro
   const canReschedule =
     (status === "Pending" || status === "Upcoming") && bookings.canReschedule !== false;
 
+  const canRate = status === "Completed" && rating !== undefined;
+
   return (
-    <Panel className="p-4">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
-        <div className="flex min-w-0 items-center gap-3 md:w-1/3">
-          {showLogo ? (
-            <Image
-              src={bookings.logoUrl!}
-              alt=""
-              width={40}
-              height={40}
-              className="h-10 w-10 shrink-0 rounded-md object-cover"
-              onError={() => setFailedLogo(bookings.logoUrl)}
-            />
-          ) : (
-            <Avatar name={bookings.businessName || bookings.name} />
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">
-              {bookings.businessName}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {bookings.serviceName ?? "Basic Appointment"}
-              {bookings.name ? ` with ${bookings.name}` : ""}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-wrap gap-x-6 gap-y-1.5 text-sm text-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {bookings.date}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {bookings.startAt}&ndash;{bookings.endAt}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {bookings.location}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
-          {KNOWN_STATUSES.includes(status) ? (
+    <>
+      <ListCard
+        media={<ImageRender name={bookings.businessName || bookings.name} src={bookings.logoUrl} />}
+        corner={
+          KNOWN_STATUSES.includes(status) ? (
             <StatusLabel status={status} />
           ) : (
-            <span className="text-sm font-medium text-muted-foreground">
-              {bookings.status}
-            </span>
-          )}
-          {canReschedule && (
+            <span className="text-sm font-medium text-muted-foreground">{bookings.status}</span>
+          )
+        }
+        actions={
+          canReschedule ? (
             <Button
               variant="primary"
               size="sm"
@@ -178,16 +141,37 @@ export default function AppointmentCard({ bookings, rating }: AppointmentCardPro
             >
               Reschedule
             </Button>
-          )}
-          {status === "Completed" && rating !== undefined && (
-            <RatingControl
-              providerId={bookings.providerId}
-              businessName={bookings.businessName}
-              rating={rating}
-            />
-          )}
+          ) : (
+            canRate && (
+              <RatingControl
+                providerId={bookings.providerId}
+                businessName={bookings.businessName}
+                rating={rating}
+              />
+            )
+          )
+        }
+      >
+        <p className="truncate text-base font-medium text-foreground">{bookings.businessName}</p>
+        <p className="truncate text-sm text-muted-foreground">
+          {bookings.serviceName ?? "Basic Appointment"}
+          {bookings.name ? ` with ${bookings.name}` : ""}
+        </p>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
+            {bookings.date}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
+            {bookings.startAt}&ndash;{bookings.endAt}
+          </span>
         </div>
-      </div>
+        <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{bookings.location}</span>
+        </p>
+      </ListCard>
 
       <Modal
         open={isOpen}
@@ -256,6 +240,6 @@ export default function AppointmentCard({ bookings, rating }: AppointmentCardPro
       {showFailed && (
         <FailedModal isOpen={showFailed} onClose={() => setShowFailed(false)} />
       )}
-    </Panel>
+    </>
   );
 }

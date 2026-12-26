@@ -5,10 +5,13 @@ import {
   CalendarDays,
   CheckCircle,
   Clock,
+  Mail,
   MapPin,
   XCircle,
 } from "lucide-react";
-import { Avatar, Button, Panel, StatusLabel, type Status } from "@/app/components/ui/ui";
+import { Button, StatusLabel, type Status } from "@/app/components/ui/ui";
+import { ListCard } from "@/app/components/ui/ListCard";
+import ImageRender from "@/app/(app)/book/components/ImageRender";
 import { useToast } from "@/app/components/ui/Toast";
 import {
   cancelBooking,
@@ -81,48 +84,19 @@ export default function ProviderAppointmentCard({
   const status = bookings.status as Status;
 
   return (
-    <Panel className="p-4">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
-        <div className="flex min-w-0 items-center gap-3 md:w-1/3">
-          <Avatar name={bookings.name} />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">
-              {bookings.name}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {serviceName}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {bookings.email}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-wrap gap-x-6 gap-y-1.5 text-sm text-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {bookings.date}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {bookings.startAt}&ndash;{bookings.endAt}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden />
-            {bookings.location}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
-          {KNOWN_STATUSES.includes(status) ? (
+    <>
+      <ListCard
+        media={<ImageRender name={bookings.name} />}
+        corner={
+          KNOWN_STATUSES.includes(status) ? (
             <StatusLabel status={status} />
           ) : (
-            <span className="text-sm font-medium text-muted-foreground">
-              {bookings.status}
-            </span>
-          )}
-          {status === "Pending" && (
-            <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground">{bookings.status}</span>
+          )
+        }
+        actions={
+          status === "Pending" && (
+            <>
               <Button
                 variant="danger"
                 size="sm"
@@ -141,10 +115,33 @@ export default function ProviderAppointmentCard({
               >
                 {pendingAction === "confirm" && isPending ? "Confirming..." : "Confirm"}
               </Button>
-            </div>
-          )}
+            </>
+          )
+        }
+      >
+        <p className="truncate text-base font-medium text-foreground">{bookings.name}</p>
+        <p className="truncate text-sm text-muted-foreground">{serviceName}</p>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
+            {bookings.date}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />
+            {bookings.startAt}&ndash;{bookings.endAt}
+          </span>
         </div>
-      </div>
+        <div className="mt-2 flex flex-col gap-x-4 gap-y-1 text-xs text-muted-foreground sm:flex-row">
+          <span className="flex min-w-0 items-center gap-1">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{bookings.location}</span>
+          </span>
+          <span className="flex min-w-0 items-center gap-1">
+            <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{bookings.email}</span>
+          </span>
+        </div>
+      </ListCard>
 
       <Modal
         open={isOpen}
@@ -172,6 +169,6 @@ export default function ProviderAppointmentCard({
           </p>
         </div>
       </Modal>
-    </Panel>
+    </>
   );
 }
