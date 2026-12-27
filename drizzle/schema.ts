@@ -57,6 +57,8 @@ export const ProviderTable = pgTable("providers", {
   description: varchar("description", { length: 255 }),
   location: varchar("location", { length: 100 }).notNull(),
   logoId: varchar("logo_id", { length: 128 }),
+  /** The banner on the provider page, also a row in logo_info. Null shows the default one. */
+  coverId: varchar("cover_id", { length: 128 }),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true })
     .notNull()
@@ -64,6 +66,7 @@ export const ProviderTable = pgTable("providers", {
     .$onUpdate(() => new Date()),
 });
 
+/** Images providers uploaded: logos and covers. */
 export const logoInfoTable = pgTable("logo_info", {
   logoId: varchar("logo_id", { length: 128 }).primaryKey(),
   logoUrl: varchar("logo_url").notNull(),

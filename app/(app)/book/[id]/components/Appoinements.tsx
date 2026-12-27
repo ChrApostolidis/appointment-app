@@ -53,11 +53,11 @@ export default function Appoinements({
       className="grid max-h-[280px] grid-cols-2 gap-1.5 overflow-y-auto p-0.5 sm:grid-cols-3"
     >
       {availableAppointments.map((slot) => {
-        const selected = String(selectedTime?.startAt) === String(slot.startAt);
+        const selected = selectedTime?.startAt.getTime() === slot.startAt.getTime();
         return (
           <button
             type="button"
-            key={slot.startAt.toString()}
+            key={slot.startAt.getTime()}
             aria-pressed={selected}
             onClick={() => {
               setSelectedTime(slot);

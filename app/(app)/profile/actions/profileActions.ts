@@ -10,7 +10,8 @@ import {
   ProviderTable,
   UserTable,
 } from "@/drizzle/schema";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { revalidatePath } from "next/cache";
 import {
   NormalizedHourRow,
@@ -29,6 +30,7 @@ export type FullProviderData = {
   location: string;
   email: string;
   logoUrl: string | null;
+  coverUrl: string | null;
   createdAt: Date;
 };
 
@@ -36,6 +38,7 @@ export async function getFullProviderDataById(
   providerId: string
 ): Promise<FullProviderData | null> {
   try {
+    const cover = alias(logoInfoTable, "cover");
     const provider = await db
       .select({
         name: UserTable.name,
@@ -45,6 +48,7 @@ export async function getFullProviderDataById(
         location: ProviderTable.location,
         email: UserTable.email,
         logoUrl: logoInfoTable.logoUrl,
+        coverUrl: cover.logoUrl,
         createdAt: ProviderTable.createdAt,
       })
       .from(ProviderTable)
@@ -52,6 +56,7 @@ export async function getFullProviderDataById(
       .innerJoin(UserTable, eq(ProviderTable.userId, UserTable.id))
       // Join the optional logo info via providers.logoId -> logo_info.logoId
       .leftJoin(logoInfoTable, eq(ProviderTable.logoId, logoInfoTable.logoId))
+      .leftJoin(cover, eq(ProviderTable.coverId, cover.logoId))
       // Filter by the current user id mapped from providers.userId
       .where(eq(ProviderTable.userId, providerId))
       .limit(1);
@@ -122,38 +127,60 @@ export async function updateCustomerProfile(unsafeData: unknown): Promise<Profil
 export async function updateProviderProfile(unsafeData: unknown): Promise<ProfileResult> {
   const parsed = updateProviderProfileSchema.safeParse(unsafeData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again" };
-  const { name, email, location, businessName, serviceCategory, description, logo } = parsed.data;
+  const { name, email, location, businessName, serviceCategory, description, logo, cover } = parsed.data;
 
   const user = await getCurrentUser();
   if (!user || user.role !== "provider") return { error: "You must be signed in as a provider" };
 
-  // Only accept a logo this app uploaded to its own bucket, under the key it was given.
+  // Only accept images this app uploaded to its own bucket, under the key they were given.
+  // Saving one adds its row, which fails for an image that is already in use.
   if (logo && uploadedLogoKey(logo.logoUrl) !== logo.logoId) return { error: "That logo upload is not valid" };
+  if (cover && uploadedLogoKey(cover.logoUrl) !== cover.logoId) return { error: "That cover upload is not valid" };
 
-  let oldLogo: { logoId: string; logoUrl: string } | undefined;
+  const added = [logo, cover].filter((image) => image != null);
+  let replaced: { logoId: string; logoUrl: string }[] = [];
   try {
     if (await emailTaken(email, user.id)) return { error: "Email already in use" };
 
-    if (logo) {
-      [oldLogo] = await db
-        .select({ logoId: logoInfoTable.logoId, logoUrl: logoInfoTable.logoUrl })
+    if (logo || cover !== undefined) {
+      const [current] = await db
+        .select({ logoId: ProviderTable.logoId, coverId: ProviderTable.coverId })
         .from(ProviderTable)
-        .innerJoin(logoInfoTable, eq(ProviderTable.logoId, logoInfoTable.logoId))
         .where(eq(ProviderTable.userId, user.id))
         .limit(1);
+      const oldIds = [logo && current?.logoId, cover !== undefined && current?.coverId].filter(
+        (id): id is string => Boolean(id)
+      );
+      if (oldIds.length > 0) {
+        replaced = await db
+          .select({ logoId: logoInfoTable.logoId, logoUrl: logoInfoTable.logoUrl })
+          .from(logoInfoTable)
+          .where(inArray(logoInfoTable.logoId, oldIds));
+      }
     }
 
     await db.batch([
       db.update(UserTable).set({ name, email }).where(eq(UserTable.id, user.id)),
       db
         .update(ProviderTable)
-        .set({ businessName, serviceCategory, description, location, ...(logo ? { logoId: logo.logoId } : {}) })
+        .set({
+          businessName,
+          serviceCategory,
+          description,
+          location,
+          ...(logo ? { logoId: logo.logoId } : {}),
+          ...(cover !== undefined ? { coverId: cover?.logoId ?? null } : {}),
+        })
         .where(eq(ProviderTable.userId, user.id)),
-      ...(logo
-        ? [db.insert(logoInfoTable).values({ logoId: logo.logoId, logoUrl: logo.logoUrl, userId: user.id })]
+      ...(added.length > 0
+        ? [
+            db
+              .insert(logoInfoTable)
+              .values(added.map(({ logoId, logoUrl }) => ({ logoId, logoUrl, userId: user.id }))),
+          ]
         : []),
-      ...(oldLogo && oldLogo.logoId !== logo?.logoId
-        ? [db.delete(logoInfoTable).where(eq(logoInfoTable.logoId, oldLogo.logoId))]
+      ...(replaced.length > 0
+        ? [db.delete(logoInfoTable).where(inArray(logoInfoTable.logoId, replaced.map((r) => r.logoId)))]
         : []),
     ]);
   } catch (error) {
@@ -161,10 +188,12 @@ export async function updateProviderProfile(unsafeData: unknown): Promise<Profil
     return { error: "Could not save your profile. Try again later." };
   }
 
-  // The new logo is saved; removing the old file is cleanup and must not fail the save.
-  if (oldLogo) {
-    await deleteUploadedLogo(oldLogo.logoUrl).catch((err) => console.error("Old logo cleanup failed", err));
-  }
+  // The new images are saved; removing the old files is cleanup and must not fail the save.
+  await Promise.all(
+    replaced.map((r) =>
+      deleteUploadedLogo(r.logoUrl).catch((err) => console.error("Old image cleanup failed", err))
+    )
+  );
 
   revalidatePath("/", "layout");
   return { success: true };

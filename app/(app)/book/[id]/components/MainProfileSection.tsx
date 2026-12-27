@@ -1,17 +1,21 @@
-import Image from "next/image";
 import { CalendarClock, MapPin } from "lucide-react";
-import { singleProvider } from "../../actions/actions";
+import { AppointmentSlot, singleProvider } from "../../actions/actions";
+import CoverImage from "../../components/CoverImage";
+import ImageRender from "../../components/ImageRender";
 import ButtonSection from "./ConfirmBookingSection";
 import { WorkingHours } from "@/app/(app)/profile/data/hoursData";
 import { Service } from "@/drizzle/schema";
-import { Avatar, Panel } from "@/app/components/ui/ui";
+import { Panel } from "@/app/components/ui/ui";
 import { APP_TIME_ZONE } from "@/lib/appTime";
+import NewTag from "@/app/(app)/ratings/components/NewTag";
 import ProviderRating from "@/app/(app)/ratings/components/ProviderRating";
 import type { RatingSummary } from "@/app/(app)/ratings/schema";
 
 type MainProfileSectionProps = {
   provider: singleProvider;
-  nextAvailableSlot: { startAt: Date; endAt: Date } | undefined;
+  /** Free times on the first day that has any, empty when there are none. */
+  nextDaySlots: AppointmentSlot[];
+  closedDates: string[];
   workingHours: WorkingHours;
   providerId: string;
   services: Service[];
@@ -23,7 +27,8 @@ type MainProfileSectionProps = {
 
 export default async function MainProfileSection({
   provider,
-  nextAvailableSlot,
+  nextDaySlots,
+  closedDates,
   providerId,
   workingHours,
   services,
@@ -31,7 +36,8 @@ export default async function MainProfileSection({
   autoOpen,
   rating,
 }: MainProfileSectionProps) {
-  const formattedNextSlot = nextAvailableSlot
+  const nextSlot = nextDaySlots.at(0);
+  const formattedNextSlot = nextSlot
     ? new Intl.DateTimeFormat("en-US", {
         weekday: "long",
         day: "numeric",
@@ -41,61 +47,66 @@ export default async function MainProfileSection({
         minute: "numeric",
         hour12: false,
         timeZone: APP_TIME_ZONE,
-      }).format(nextAvailableSlot.startAt)
+      }).format(nextSlot.startAt)
     : null;
 
   return (
-    <Panel>
-      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:p-6">
-        <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-md border border-border bg-surface-sunken sm:h-32 sm:w-32">
-          {provider.logoUrl ? (
-            <Image
-              src={provider.logoUrl}
-              alt={`${provider.businessName} logo`}
-              fill
-              className="object-cover"
-              sizes="128px"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Avatar name={provider.businessName} size="lg" />
-            </div>
-          )}
-        </div>
+    <Panel className="overflow-hidden">
+      <div className="relative h-32 sm:h-44">
+        <CoverImage src={provider.coverUrl} sizes="(min-width: 1152px) 1104px, 100vw" />
+        {rating === null && <NewTag />}
+      </div>
 
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-medium text-foreground">{provider.businessName}</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">{provider.serviceCategory}</p>
-          {rating !== undefined && (
-            <div className="mt-1.5">
-              <ProviderRating rating={rating} spelledOut />
+      <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:gap-5">
+            {/* Sits on the cover's edge */}
+            <div className="relative -mt-12 h-24 w-24 shrink-0 overflow-hidden rounded-md bg-surface ring-4 ring-surface sm:h-28 sm:w-28">
+              <ImageRender name={provider.businessName} src={provider.logoUrl} />
             </div>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="h-4 w-4" />
-              {provider.location}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CalendarClock className="h-4 w-4" />
-              <span>Next available:</span>
-              <span className={formattedNextSlot ? "font-medium text-success" : "text-muted-foreground"}>
-                {formattedNextSlot ?? "No available slots"}
-              </span>
-            </span>
+            <div className="min-w-0 sm:pt-4">
+              <h1 className="text-2xl font-medium wrap-break-word text-foreground">{provider.businessName}</h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">{provider.serviceCategory}</p>
+            </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2">
+          <div className="shrink-0">
             <ButtonSection
               provider={provider}
               providerId={providerId}
               workingHours={workingHours}
               services={services}
+              closedDates={closedDates}
               initialDate={initialDate}
               autoOpen={autoOpen}
             />
           </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border-muted pt-4 text-sm text-muted-foreground">
+          {rating && <ProviderRating rating={rating} spelledOut />}
+          <span className="flex items-center gap-1.5">
+            <MapPin className="h-4 w-4" />
+            {provider.location}
+          </span>
+          <span className="flex items-start gap-1.5">
+            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Next available:{" "}
+              {formattedNextSlot ? (
+                <ButtonSection
+                  provider={provider}
+                  providerId={providerId}
+                  workingHours={workingHours}
+                  services={services}
+                  closedDates={closedDates}
+                  nextSlot={{ label: formattedNextSlot, daySlots: nextDaySlots }}
+                />
+              ) : (
+                "No available slots"
+              )}
+            </span>
+          </span>
         </div>
       </div>
     </Panel>

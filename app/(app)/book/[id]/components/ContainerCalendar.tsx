@@ -6,7 +6,8 @@ import { addMonths, format, startOfMonth, startOfToday } from "date-fns";
 import { dateKeyOf } from "@/lib/appTime";
 import { weekdayIndex } from "../../utils/helper";
 import { AppointmentSlot } from "./ConfirmBookingSection";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { fetchDaySlots } from "../daySlots";
 import { getNextAvailableSlot } from "../../actions/actions";
 import { getProviderClosedDates } from "@/app/(app)/profile/actions/profileActions";
 
@@ -17,6 +18,10 @@ type ContainerCalendarProps = {
   workingHours: WorkingHours | undefined;
   setIsLoading: (loading: boolean) => void;
   setAvailableAppointments: (slots: AppointmentSlot[] | null) => void;
+  /** Left out, the calendar reads them itself. */
+  closedDates?: string[];
+  /** The parent already has the times of the first selected date. */
+  isPreloaded?: boolean;
 };
 
 export default function ContainerCalendar({
@@ -26,75 +31,75 @@ export default function ContainerCalendar({
   workingHours,
   setIsLoading,
   setAvailableAppointments,
+  closedDates,
+  isPreloaded = false,
 }: ContainerCalendarProps) {
-  const [closedDateObjects, setClosedDateObjects] = useState<Date[]>([]);
+  const [fetchedClosedDates, setFetchedClosedDates] = useState<string[]>([]);
+  const closedDateObjects = (closedDates ?? fetchedClosedDates).map(
+    (d) => new Date(d + "T00:00:00")
+  );
+  const hasClosedDates = closedDates !== undefined;
 
   useEffect(() => {
-    getProviderClosedDates(providerId).then((dates) => {
-      setClosedDateObjects(dates.map((d) => new Date(d + "T00:00:00")));
-    });
-  }, [providerId]);
+    if (hasClosedDates) return;
+    getProviderClosedDates(providerId).then(setFetchedClosedDates);
+  }, [providerId, hasClosedDates]);
 
-  const fetchAppointments = async (providerId: string, date: Date) => {
+  // Only the newest request may fill in the times.
+  const request = useRef<AbortController | null>(null);
+  const startRequest = () => {
+    request.current?.abort();
+    request.current = new AbortController();
+    return request.current.signal;
+  };
+
+  const fetchAppointments = async (date: Date) => {
+    const signal = startRequest();
     setIsLoading(true);
     try {
-      const res = await fetch(
-        `/api/availability?providerId=${providerId}&date=${format(date, "yyyy-MM-dd")}`,
-      );
-      if (!res.ok) throw new Error("Request failed");
-      const data = (await res.json()) as {
-        slots: AppointmentSlot[] | "Closed";
-      };
-      setAvailableAppointments(data.slots === "Closed" ? null : data.slots);
+      const slots = await fetchDaySlots(providerId, format(date, "yyyy-MM-dd"), signal);
+      setAvailableAppointments(slots === "Closed" ? null : slots);
     } catch (err) {
+      if (signal.aborted) return;
       setAvailableAppointments([]);
       console.log("Error fetching available appointments:", err);
     } finally {
-      setIsLoading(false);
+      if (!signal.aborted) setIsLoading(false);
     }
   };
 
   // On mount: if a date is pre-selected, check availability.
   // If the provider is closed or fully booked that day, fall back to the next available date.
-  useEffect(() => {
-    if (!date) return;
+  const checkInitialDate = async (date: Date) => {
+    const signal = startRequest();
+    setIsLoading(true);
+    try {
+      let slots = await fetchDaySlots(providerId, format(date, "yyyy-MM-dd"), signal);
 
-    (async () => {
-      setIsLoading(true);
-      try {
-        const res = await fetch(
-          `/api/availability?providerId=${providerId}&date=${format(date, "yyyy-MM-dd")}`
-        );
-        if (!res.ok) throw new Error("Request failed");
-        const data = (await res.json()) as { slots: AppointmentSlot[] | "Closed" };
-
-        const unavailable =
-          data.slots === "Closed" ||
-          (Array.isArray(data.slots) && data.slots.length === 0);
-
-        if (unavailable) {
-          const nextSlot = await getNextAvailableSlot(providerId);
-          if (nextSlot) {
-            const nextKey = dateKeyOf(new Date(nextSlot.startAt));
-            setDate(new Date(nextKey + "T00:00:00"));
-            const res2 = await fetch(
-              `/api/availability?providerId=${providerId}&date=${nextKey}`
-            );
-            const data2 = (await res2.json()) as { slots: AppointmentSlot[] | "Closed" };
-            setAvailableAppointments(data2.slots === "Closed" ? null : data2.slots);
-          } else {
-            setAvailableAppointments(null);
-          }
+      if (slots === "Closed" || slots.length === 0) {
+        const nextSlot = await getNextAvailableSlot(providerId);
+        if (signal.aborted) return;
+        if (nextSlot) {
+          const nextKey = dateKeyOf(new Date(nextSlot.startAt));
+          setDate(new Date(nextKey + "T00:00:00"));
+          slots = await fetchDaySlots(providerId, nextKey, signal);
         } else {
-          setAvailableAppointments(data.slots as AppointmentSlot[]);
+          slots = "Closed";
         }
-      } catch (err) {
-        console.error("Error during initial availability check:", err);
-        setAvailableAppointments([]);
-      } finally {
-        setIsLoading(false);
       }
-    })();
+      setAvailableAppointments(slots === "Closed" ? null : slots);
+    } catch (err) {
+      if (signal.aborted) return;
+      console.error("Error during initial availability check:", err);
+      setAvailableAppointments([]);
+    } finally {
+      if (!signal.aborted) setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (date && !isPreloaded) checkInitialDate(date);
+    return () => request.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -116,10 +121,11 @@ export default function ContainerCalendar({
       <Calendar
         mode="single"
         selected={date}
+        defaultMonth={date}
         onSelect={(selectedDate) => {
           setDate(selectedDate || undefined);
           if (selectedDate) {
-            fetchAppointments(providerId, selectedDate);
+            fetchAppointments(selectedDate);
           }
         }}
         disabled={[{ before: today }, { dayOfWeek: disabledDays }, ...closedDateObjects]}

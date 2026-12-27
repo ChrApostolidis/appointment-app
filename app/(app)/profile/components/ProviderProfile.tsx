@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Avatar, Panel, PanelHeader, PanelRow } from "@/app/components/ui/ui";
+import CoverImage from "@/app/(app)/book/components/CoverImage";
 import WorkingHours from "../components/WorkingHours";
 import ClosedDates from "../components/ClosedDates";
 import EditProviderProfile from "./EditProviderProfile";
@@ -33,6 +34,11 @@ export default function ProviderProfile({
           ) : (
             <Avatar name={provider.businessName} size="lg" />
           )}
+        </PanelRow>
+        <PanelRow label="Cover image">
+          <div className="h-14 w-56 max-w-full overflow-hidden rounded-md border border-border">
+            <CoverImage src={provider.coverUrl} sizes="224px" />
+          </div>
         </PanelRow>
         <PanelRow label="Business name">
           <span className="text-sm text-foreground md:text-right">

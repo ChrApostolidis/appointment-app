@@ -3,7 +3,8 @@ import { Button, cx } from "@/app/components/ui/ui";
 import { Modal } from "@/app/components/ui/Modal";
 import ContainerCalendar from "./ContainerCalendar";
 import { CalendarPlus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { WorkingHours } from "@/app/(app)/profile/data/hoursData";
 import Appoinements from "./Appoinements";
 import SuccessModal from "./SuccessModal";
@@ -11,6 +12,8 @@ import { singleProvider } from "../../actions/actions";
 import FailedModal from "./FailedModal";
 import { Service } from "@/drizzle/schema";
 import { formatTime } from "../../utils/helper";
+import { dateKeyOf } from "@/lib/appTime";
+import { fetchDaySlots } from "../daySlots";
 import { formatPrice } from "@/lib/utils";
 
 export type AppointmentSlot = {
@@ -31,20 +34,26 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** The booking window and what opens it: the Book button, or with `nextSlot` a link that pre-fills that time. */
 export default function ConfirmBookingSection({
   provider,
   providerId,
   workingHours,
   services,
+  closedDates,
   initialDate,
   autoOpen,
+  nextSlot,
 }: {
   provider: singleProvider;
   providerId: string;
   workingHours: WorkingHours;
   services: Service[];
+  closedDates: string[];
   initialDate?: string;
   autoOpen?: boolean;
+  /** `daySlots` are that day's free times, the first being the one in the label. */
+  nextSlot?: { label: string; daySlots: AppointmentSlot[] };
 }) {
   const [isModalOpen, setIsModalOpen] = useState(Boolean(autoOpen && initialDate));
   const [step, setStep] = useState<1 | 2>(1);
@@ -63,15 +72,36 @@ export default function ConfirmBookingSection({
   const [showSuccess, setShowSuccess] = useState(false);
   const [showFailed, setShowFailed] = useState(false);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [goneTime, setGoneTime] = useState<AppointmentSlot | null>(null);
+
+  const router = useRouter();
+  // Set once the "Next available" time on the page is known to be out of date.
+  const pageIsStale = useRef(false);
+  const recheck = useRef<AbortController | null>(null);
+  // The re-check answers later, so it needs the time chosen by then.
+  const chosenTime = useRef<AppointmentSlot | undefined>(undefined);
+
+  const chooseTime = (slot: AppointmentSlot | undefined) => {
+    chosenTime.current = slot;
+    setSelectedTime(slot);
+    setGoneTime(null);
+  };
+
+  const refreshIfStale = () => {
+    if (!pageIsStale.current) return;
+    pageIsStale.current = false;
+    router.refresh();
+  };
 
   // The chosen time only counts while it is still one of the slots for the picked date
   const timeIsValid =
     !!selectedTime &&
     !!availableAppointments?.some(
-      (s) => String(s.startAt) === String(selectedTime.startAt)
+      (s) => s.startAt.getTime() === selectedTime.startAt.getTime()
     );
 
   const handleBooking = async () => {
+    recheck.current?.abort(); // it would see this booking as someone else's
     setIsDisabled(true);
     setSubmitting(true);
     try {
@@ -92,6 +122,7 @@ export default function ConfirmBookingSection({
       if (!res.ok) {
         throw new Error(data.message || "Request failed");
       }
+      pageIsStale.current = true;
       setShowSuccess(true);
     } catch (err) {
       setShowFailed(true);
@@ -105,12 +136,55 @@ export default function ConfirmBookingSection({
   };
 
   const handleCloseModal = () => {
+    recheck.current?.abort();
     setIsModalOpen(false);
     setStep(1);
+    refreshIfStale();
   };
 
   const handleOpenModal = () => {
     setIsModalOpen(true);
+  };
+
+  const handlePickDate = (picked: Date | undefined) => {
+    if (!picked) return; // clicking the chosen day again keeps it
+    recheck.current?.abort();
+    setGoneTime(null);
+    setDate(picked);
+  };
+
+  /** The page may be minutes old. Quiet: a failed check changes nothing, booking checks again. */
+  const recheckDay = async (dateKey: string) => {
+    recheck.current?.abort();
+    const { signal } = (recheck.current = new AbortController());
+    try {
+      const result = await fetchDaySlots(providerId, dateKey, signal);
+      const slots = result === "Closed" ? [] : result;
+      setAvailableAppointments(slots);
+
+      const chosen = chosenTime.current;
+      if (chosen && !slots.some((s) => s.startAt.getTime() === chosen.startAt.getTime())) {
+        pageIsStale.current = true;
+        chooseTime(undefined);
+        setGoneTime(chosen);
+        setStep(1);
+      }
+    } catch (err) {
+      if (!signal.aborted) console.log("Error re-checking available appointments:", err);
+    }
+  };
+
+  const handleOpenNextSlot = (daySlots: AppointmentSlot[]) => {
+    const dateKey = dateKeyOf(daySlots[0].startAt);
+    setSelectedService(null);
+    setDate(new Date(dateKey + "T00:00:00"));
+    setAvailableAppointments(daySlots);
+    chooseTime(daySlots[0]);
+    setIsLoading(false);
+    setIsDisabled(false);
+    setStep(1);
+    setIsModalOpen(true);
+    recheckDay(dateKey);
   };
 
   const serviceOptions = [
@@ -131,9 +205,26 @@ export default function ConfirmBookingSection({
 
   return (
     <>
-      <Button onClick={handleOpenModal} variant="primary" icon={CalendarPlus}>
-        Book appointment
-      </Button>
+      {nextSlot ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Book ${nextSlot.label}`}
+          onClick={() => handleOpenNextSlot(nextSlot.daySlots)}
+          className={cx(
+            "relative cursor-pointer rounded-sm text-left font-medium text-success",
+            "underline decoration-success/40 underline-offset-4 transition-colors duration-150 hover:decoration-success",
+            // A taller touch area without taking more room
+            "after:absolute after:-inset-x-1 after:-inset-y-2"
+          )}
+        >
+          {nextSlot.label}
+        </button>
+      ) : (
+        <Button onClick={handleOpenModal} variant="primary" icon={CalendarPlus}>
+          Book appointment
+        </Button>
+      )}
       <Modal
         open={isModalOpen}
         onClose={handleCloseModal}
@@ -223,18 +314,28 @@ export default function ConfirmBookingSection({
                 setIsLoading={setIsLoading}
                 setAvailableAppointments={setAvailableAppointments}
                 date={date}
-                setDate={setDate}
+                setDate={handlePickDate}
                 providerId={providerId}
                 workingHours={workingHours}
+                closedDates={closedDates}
+                isPreloaded={!!nextSlot}
               />
             </div>
             <div>
               <SectionLabel>Time</SectionLabel>
+              <div role="status">
+                {goneTime && (
+                  <p className="mb-2 text-sm text-warning">
+                    Sorry, {formatTime(goneTime.startAt)} is no longer available.
+                    {!!availableAppointments?.length && " Please pick another time."}
+                  </p>
+                )}
+              </div>
               <Appoinements
                 isLoading={isLoading}
                 availableAppointments={availableAppointments}
                 selectedTime={selectedTime}
-                setSelectedTime={setSelectedTime}
+                setSelectedTime={chooseTime}
                 setIsDisabled={setIsDisabled}
               />
             </div>
@@ -272,7 +373,10 @@ export default function ConfirmBookingSection({
           serviceName={selectedService?.name ?? null}
           kind="booking"
           isOpen={showSuccess}
-          onClose={() => setShowSuccess(false)}
+          onClose={() => {
+            setShowSuccess(false);
+            refreshIfStale();
+          }}
         />
       )}
 

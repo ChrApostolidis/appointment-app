@@ -108,9 +108,14 @@ const accountFields = {
 
 export const updateCustomerProfileSchema = z.object(accountFields);
 
+/** An image the browser just uploaded to S3. */
+const uploadedImageSchema = z.object({ logoId: z.string(), logoUrl: z.url() });
+
 export const updateProviderProfileSchema = z.object({
   ...accountFields,
   ...providerFields,
-  /** A logo the browser just uploaded to S3. Leave it out to keep the current one. */
-  logo: z.object({ logoId: z.string(), logoUrl: z.url() }).optional(),
+  /** Leave it out to keep the current one. */
+  logo: uploadedImageSchema.optional(),
+  /** Leave it out to keep the current one, null removes it. */
+  cover: uploadedImageSchema.nullable().optional(),
 });

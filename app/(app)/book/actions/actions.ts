@@ -8,6 +8,7 @@ import {
   servicesTable,
 } from "@/drizzle/schema";
 import { and, eq, gte, lt, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { addMinutes, overlaps } from "../utils/helper";
 import { sendBookingReceivedEmail } from "@/lib/mail";
 import {
@@ -89,12 +90,14 @@ export type singleProvider = {
   description: string | null;
   location: string;
   logoUrl: string | null;
+  coverUrl: string | null;
 };
 
 export async function getProviderById(
   providerId: string
 ): Promise<singleProvider | null> {
   try {
+    const cover = alias(logoInfoTable, "cover");
     const provider = await db
       .select({
         businessName: ProviderTable.businessName,
@@ -102,11 +105,13 @@ export async function getProviderById(
         description: ProviderTable.description,
         location: ProviderTable.location,
         logoUrl: logoInfoTable.logoUrl,
+        coverUrl: cover.logoUrl,
       })
 
       .from(ProviderTable)
 
       .leftJoin(logoInfoTable, eq(ProviderTable.logoId, logoInfoTable.logoId))
+      .leftJoin(cover, eq(ProviderTable.coverId, cover.logoId))
       .where(eq(ProviderTable.userId, providerId))
       .limit(1);
     return provider[0];
@@ -249,11 +254,12 @@ function bookedTimes(providerId: string, from: Date, to: Date) {
 
 const SEARCH_DAYS = 30;
 
-export async function getNextAvailableSlot(
+/** All free slots of the first day that has any (empty when none does), and the closed dates. */
+export async function getNextAvailableDay(
   providerId: string
-): Promise<AppointmentSlot | undefined> {
+): Promise<{ slots: AppointmentSlot[]; closedDates: string[] }> {
   const workingHours = await getProviderWorkingHoursById(providerId);
-  if (!workingHours) return undefined;
+  if (!workingHours) return { slots: [], closedDates: [] };
 
   const now = new Date();
   const today = todayKey();
@@ -264,9 +270,15 @@ export async function getNextAvailableSlot(
 
   for (let i = 0; i < SEARCH_DAYS; i++) {
     const slots = slotsForDay(addDaysToKey(today, i), workingHours, closedDates, bookings, now);
-    if (slots !== "Closed" && slots.length > 0) return slots[0];
+    if (slots !== "Closed" && slots.length > 0) return { slots, closedDates };
   }
-  return undefined;
+  return { slots: [], closedDates };
+}
+
+export async function getNextAvailableSlot(
+  providerId: string
+): Promise<AppointmentSlot | undefined> {
+  return (await getNextAvailableDay(providerId)).slots[0];
 }
 
 /** Free slots on one calendar day, given as "YYYY-MM-DD". */

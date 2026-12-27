@@ -25,11 +25,20 @@ export default function EditProviderProfile({ provider }: { provider: FullProvid
   const [profession, setProfession] = useState(provider.serviceCategory);
   const [file, setFile] = useState<File>();
   const [fileUrl, setFileUrl] = useState<string>();
+  const [coverFile, setCoverFile] = useState<File>();
+  const [coverFileUrl, setCoverFileUrl] = useState<string>();
+  const [coverRemoved, setCoverRemoved] = useState(false);
 
   const clearFile = () => {
     if (fileUrl) URL.revokeObjectURL(fileUrl);
     setFile(undefined);
     setFileUrl(undefined);
+  };
+
+  const clearCoverFile = () => {
+    if (coverFileUrl) URL.revokeObjectURL(coverFileUrl);
+    setCoverFile(undefined);
+    setCoverFileUrl(undefined);
   };
 
   const open = () => {
@@ -42,6 +51,8 @@ export default function EditProviderProfile({ provider }: { provider: FullProvid
     setError(null);
     setStatus(null);
     clearFile();
+    clearCoverFile();
+    setCoverRemoved(false);
   };
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -58,20 +69,22 @@ export default function EditProviderProfile({ provider }: { provider: FullProvid
 
     startTransition(async () => {
       setError(null);
-      let logo: { logoId: string; logoUrl: string } | undefined;
-      if (file) {
-        setStatus("Uploading logo…");
-        const uploaded = await uploadLogo(file);
-        if ("error" in uploaded) {
-          setStatus(null);
-          setError(uploaded.error);
-          return;
-        }
-        logo = uploaded;
+      if (file || coverFile) setStatus("Uploading…");
+      const [logo, newCover] = await Promise.all([
+        file ? uploadLogo(file) : undefined,
+        coverFile ? uploadLogo(coverFile) : undefined,
+      ]);
+      const failed = [logo, newCover].find((upload) => upload && "error" in upload);
+      if (failed && "error" in failed) {
+        setStatus(null);
+        setError(failed.error);
+        return;
       }
 
       setStatus("Saving…");
-      const res = await updateProviderProfile({ ...values, logo });
+      // Left out keeps the current cover, null removes it.
+      const cover = newCover ?? (coverRemoved ? null : undefined);
+      const res = await updateProviderProfile({ ...values, logo, cover });
       setStatus(null);
       if ("error" in res) {
         setError(res.error);
@@ -119,6 +132,22 @@ export default function EditProviderProfile({ provider }: { provider: FullProvid
             onRemove={clearFile}
             disabled={isPending}
             busyLabel={isPending && file ? status ?? undefined : undefined}
+          />
+
+          <UploadFeature
+            kind="cover"
+            currentUrl={coverRemoved ? null : provider.coverUrl}
+            onRemoveCurrent={() => setCoverRemoved(true)}
+            file={coverFile}
+            fileUrl={coverFileUrl}
+            onFileSelect={(selected) => {
+              if (coverFileUrl) URL.revokeObjectURL(coverFileUrl);
+              setCoverFile(selected);
+              setCoverFileUrl(URL.createObjectURL(selected));
+            }}
+            onRemove={clearCoverFile}
+            disabled={isPending}
+            busyLabel={isPending && coverFile ? status ?? undefined : undefined}
           />
 
           <Field label="Business name" htmlFor="edit-businessName">

@@ -1,5 +1,5 @@
 import {
-  getNextAvailableSlot,
+  getNextAvailableDay,
   getProviderById,
   singleProvider,
 } from "../actions/actions";
@@ -36,8 +36,8 @@ export default async function ProviderProfilePage({
   if (!provider) notFound();
 
   // A failed ratings or reviews read says so or shows nothing: booking works without them.
-  const [nextAvailableSlot, workingHours, services, rating, reviews] = await Promise.all([
-    getNextAvailableSlot(id),
+  const [nextDay, workingHours, services, rating, reviews] = await Promise.all([
+    getNextAvailableDay(id),
     getProviderWorkingHoursById(id),
     getProviderServices(id, true),
     getRatingSummaries([id])
@@ -65,7 +65,8 @@ export default async function ProviderProfilePage({
         <div className="space-y-4">
           <MainProfileSection
             provider={provider}
-            nextAvailableSlot={nextAvailableSlot}
+            nextDaySlots={nextDay.slots}
+            closedDates={nextDay.closedDates}
             providerId={id}
             workingHours={workingHours}
             services={services}

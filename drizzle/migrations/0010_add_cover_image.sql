@@ -1,0 +1,1 @@
+ALTER TABLE "providers" ADD COLUMN "cover_id" varchar(128);
