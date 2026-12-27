@@ -11,6 +11,13 @@ type Props = {
   events: EventInput[];
 };
 
+// Cancelled bookings are not drawn, so they have no entry.
+const legend = [
+  { status: "Pending", meaning: "Waiting for you to confirm" },
+  { status: "Upcoming", meaning: "Confirmed and still to come" },
+  { status: "Completed", meaning: "Already finished" },
+];
+
 export default function CalendarComponent({ events }: Props) {
   const fullCalendarRef = useRef<FullCalendar | null>(null);
   const [view, setView] = useState<
@@ -89,11 +96,21 @@ export default function CalendarComponent({ events }: Props) {
               {formatTime(event.start)}
               {event.end ? `\u2013${formatTime(event.end)}` : ""}
             </p>
-            <p className="app-event-status">{status}</p>
+            <span className="sr-only">Status: {status}</span>
           </div>
         );
       }}
     />
+      <ul className="app-legend" aria-label="What the booking colours mean">
+        {legend.map(({ status, meaning }) => (
+          <li key={status}>
+            <span className={`app-swatch app-event-${status.toLowerCase()}`} aria-hidden="true" />
+            <span>
+              <span className="font-medium text-foreground">{status}</span> {meaning}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

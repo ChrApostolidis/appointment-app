@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Alert, Spinner } from "@/app/components/ui/extra";
-import { Button, Input } from "@/app/components/ui/ui";
+import { Button, InfoTip, Input } from "@/app/components/ui/ui";
 
 type Match = { category: string; reason: string };
 
@@ -146,7 +146,7 @@ export default function SpecialistFinder() {
       aria-labelledby="specialist-finder-title"
       className="mb-5 rounded-md border border-border bg-surface p-5"
     >
-      <div className="mb-1 flex items-center gap-2">
+      <div className="mb-1 flex items-center gap-2 max-[359px]:-mr-2 max-[359px]:gap-1.5">
         <span className="ai-shimmer inline-flex h-5 items-center gap-1 rounded-[5px] bg-primary-muted px-1.5 text-[11px] font-semibold text-primary">
           <Sparkles className="h-3 w-3" /> AI
         </span>
@@ -156,6 +156,14 @@ export default function SpecialistFinder() {
         >
           Not sure who you need?
         </h2>
+        {/* Wider than the default so it stays short under the header. On phones it opens leftwards to stay on screen. */}
+        <span className="inline-flex max-sm:[&_[role=tooltip]]:-right-2.5 max-sm:[&_[role=tooltip]]:left-auto max-sm:[&_[role=tooltip]]:mb-1 max-sm:[&_[role=tooltip]]:w-68 max-sm:[&_[role=tooltip]]:origin-bottom-right max-sm:[&_[role=tooltip]>span]:right-[13px] max-sm:[&_[role=tooltip]>span]:left-auto sm:[&_[role=tooltip]]:w-80">
+          <InfoTip label="How the specialist finder works">
+            AI reads your problem, picks up to three kinds of professional and
+            filters the list below. It can be wrong, so you choose. Your words go
+            to Google Gemini, so leave out private details.
+          </InfoTip>
+        </span>
       </div>
       <p className="mb-3 text-sm text-muted-foreground">
         Describe the problem and we&apos;ll suggest the right kind of

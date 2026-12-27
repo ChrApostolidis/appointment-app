@@ -21,6 +21,7 @@ import {
   ReactNode,
   TextareaHTMLAttributes,
   useId,
+  useRef,
   useState,
 } from "react";
 import Image from "next/image";
@@ -298,6 +299,7 @@ export function PanelHeader({ title, action, info }: { title: string; action?: R
 
 export function InfoTip({ children, label = "More info" }: { children: ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
+  const openAtPress = useRef(false);
   const id = useId();
   return (
     <span
@@ -311,7 +313,12 @@ export function InfoTip({ children, label = "More info" }: { children: ReactNode
         aria-describedby={open ? id : undefined}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        onClick={() => setOpen((o) => !o)}
+        onPointerDown={() => {
+          openAtPress.current = open;
+        }}
+        // A tap focuses the button first, which opens the tip, so the click must not close it again.
+        // detail is 0 for keyboard clicks, which have no press.
+        onClick={(e) => setOpen((o) => (e.detail === 0 ? !o : !openAtPress.current))}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         animate={open ? { rotate: 12, scale: 1.15 } : { rotate: 0, scale: 1 }}
         whileTap={{ scale: 0.9 }}

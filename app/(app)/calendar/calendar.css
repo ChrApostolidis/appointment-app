@@ -106,18 +106,26 @@
   font-weight: 500;
 }
 
-/* Events: flat block with a 3px status stripe on the left */
-.app-calendar .fc-event.app-event {
-  border: 0;
-  border-left: 3px solid var(--event-color, var(--primary));
+/* Events: a soft glass tint of the status colour, shared by the bookings and the legend swatches */
+.app-calendar .fc-event.app-event,
+.app-calendar .app-swatch {
+  border: 1px solid color-mix(in srgb, var(--event-color, var(--primary)) 45%, transparent);
   border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--event-color, var(--primary)) 10%, var(--surface));
+  background: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--event-color, var(--primary)) var(--tint-top, 22%), var(--surface)),
+      color-mix(in srgb, var(--event-color, var(--primary)) var(--tint-bottom, 13%), var(--surface))
+    )
+    border-box;
+}
+.app-calendar .fc-event.app-event {
   color: var(--foreground);
   box-shadow: none;
   margin: 1px 2px;
 }
 .app-calendar .fc-event.app-event:hover {
-  background: color-mix(in srgb, var(--event-color, var(--primary)) 18%, var(--surface));
+  --tint-top: 28%;
+  --tint-bottom: 19%;
 }
 .app-calendar .fc-event.app-event:focus-visible {
   outline: 2px solid var(--ring);
@@ -151,14 +159,27 @@
 .app-calendar .app-event-time {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.6875rem;
+  color: color-mix(in srgb, var(--foreground) 40%, var(--muted-foreground));
+}
+
+/* Legend */
+.app-calendar .app-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
-.app-calendar .app-event-status {
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--event-color) 75%, var(--foreground));
+.app-calendar .app-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.app-calendar .app-swatch {
+  flex: none;
+  width: 1.5rem;
+  height: 1rem;
 }
 .app-calendar .fc-timegrid-now-indicator-line {
   border-color: var(--danger);
