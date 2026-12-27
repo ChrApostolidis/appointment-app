@@ -56,42 +56,32 @@ AppointMe puts all of this in one place. Providers set their working hours once,
 - Node.js 24 and npm
 - A PostgreSQL database: any normal Postgres works, and production uses Neon
 - An Upstash Redis database for sessions
-- An AWS S3 bucket for provider logos
+- An AWS S3 bucket for provider logos and covers (only needed for provider accounts)
 - A Resend API key for email
-- A Google Gemini API key for the specialist finder
+- A Google Gemini API key for the specialist finder (optional)
 
 ### Run it locally
 
 ```bash
 git clone https://github.com/ChrApostolidis/appointment-app.git
 cd appointment-app
-npm install          # install dependencies
-npm run db:migrate   # create the tables
-npm run dev          # start Next.js on http://localhost:3000
+npm install            # install dependencies
+cp .env.example .env   # create your settings file (Windows: copy .env.example .env)
 ```
 
-Create a `.env` file in the project root with these variables:
+Fill in `.env`. [`.env.example`](.env.example) explains every variable: what it is for, where to get it and what stops working without it. The database, Redis and Resend values are required. S3 is needed for provider accounts, and the rest is optional.
 
-| Variable | What it's for |
-| --- | --- |
-| `DATABASE_URL` | Postgres connection string |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Redis for sessions |
-| `AWS_REGION`, `AWS_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | S3 bucket for provider logos |
-| `RESEND_API_KEY` | Sending email |
-| `GEMINI_API_KEY` | The AI specialist finder |
-| `CRON_SECRET`, `ALERT_EMAIL` | The keep-alive cron and where it sends failure alerts |
-| `ADMIN_PASS` | Password for the `/private` page, which switches the signed-in account's role |
-
-No Postgres at hand? With Docker you can start one on your machine:
+No Postgres at hand? With Docker you can start one on your machine. The `DATABASE_URL` in `.env.example` already points to it:
 
 ```bash
 docker run --name appointme-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=appointme -p 5432:5432 -d postgres:17
 ```
 
-Then use this in `.env` before you run `npm run db:migrate`:
+Then create the tables and start the app:
 
 ```bash
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/appointme
+npm run db:migrate   # create the tables
+npm run dev          # start Next.js on http://localhost:3000
 ```
 
 The app picks the driver from the host in `DATABASE_URL`: Neon's HTTP driver for `neon.tech` hosts, and a regular Postgres connection for everything else.
@@ -117,17 +107,17 @@ npm run email        # preview the email templates
 
 - **AI specialist finder:** Describe a problem in plain words ("my kitchen pipes are leaking") and Gemini suggests 1 to 3 kinds of professional, each with a one-line reason. The provider list is filtered to match. If the text is too vague, it asks a follow-up question instead of guessing.
 - **Find a provider:** Filter by profession and preferred date. Each card shows the provider's next free time.
-- **Book a time:** Pick a service (prices in euros), a date and a free one-hour slot. Only times inside the provider's working hours that nobody has booked are shown.
+- **Book a time:** Pick a service (prices in euros), a date and a free one-hour slot. Only times inside the provider's working hours that nobody has booked are shown. Clicking the next free time on a provider page opens the booking window with it already filled in.
 - **My appointments:** Every booking in one list, with tabs for Pending, Upcoming, Completed and Cancelled. Upcoming and pending bookings can be rescheduled.
 - **Chat:** Message a provider from their page. An unread badge on the account button shows replies waiting.
 
 ### For providers
 
 - **Dashboard:** Total, upcoming and pending bookings, revenue from completed ones, and a status breakdown.
-- **Calendar:** Month, week and day views of every booking.
+- **Calendar:** Month, week and day views of every booking, coloured by status, with a guide to the colours underneath.
 - **Confirm bookings:** New and rescheduled bookings arrive as Pending until the provider confirms them. Pending bookings that are never confirmed are cancelled with an email once their time passes.
 - **Services and hours:** Add services with prices, set working hours per weekday, and close specific dates.
-- **Logo:** Upload a logo straight to S3. It shows on the provider's cards, page and account button.
+- **Logo and cover:** Upload both straight to S3. The logo shows on the provider's cards, page and account button, and the optional cover sits at the top of their page.
 
 ### For everyone
 
@@ -153,7 +143,7 @@ flowchart LR
   App -->|emails| Resend
   App -->|specialist finder| Gemini
   App -->|pre-signed URL| S3[(AWS S3)]
-  Browser -->|logo upload| S3
+  Browser -->|logo and cover upload| S3
 ```
 
 ## Screenshots
@@ -168,7 +158,7 @@ The customer describes the problem, and the app suggests the kinds of profession
 
 ### Provider page
 
-Services in euros, the next free time and a button to message the provider.
+Services in euros, the next free time (click it to book it) and a button to message the provider.
 
 <p align="center"><img src="docs/media/provider-booking.png" alt="A provider page with three services and prices" width="100%"></p>
 
@@ -191,6 +181,8 @@ Bookings, revenue and a status breakdown at a glance.
 <p align="center"><img src="docs/media/dashboard.png" alt="The provider dashboard with booking counts, revenue and recent appointments" width="100%"></p>
 
 ### Calendar
+
+The colours show the status of each booking.
 
 <p align="center"><img src="docs/media/calendar.png" alt="The provider calendar in month view with bookings by status" width="100%"></p>
 
