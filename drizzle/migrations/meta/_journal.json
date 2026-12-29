@@ -78,6 +78,13 @@
       "when": 1798302488648,
       "tag": "0010_add_cover_image",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798575651996,
+      "tag": "0011_add_cancellation",
+      "breakpoints": true
     }
   ]
 }

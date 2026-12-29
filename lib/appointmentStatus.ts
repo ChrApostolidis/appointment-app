@@ -24,7 +24,7 @@ export async function updateExpiredPendingBookingsToCanceled() {
   // Only the call that changes a row gets it back, so two page loads can't both email about it.
   const cancelled = await db
     .update(appoinmentsTable)
-    .set({ status: "Cancelled", updatedAt: new Date() })
+    .set({ status: "Cancelled", cancelledBy: "system", updatedAt: new Date() })
     .where(
       and(
         lte(appoinmentsTable.startAt, cutoffTime()),

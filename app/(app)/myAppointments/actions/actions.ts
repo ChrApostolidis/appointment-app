@@ -23,9 +23,17 @@ import {
   eq,
   gt,
   inArray,
+  or,
   type SQL,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { revalidatePath } from "next/cache";
+import {
+  CHANGE_NOTICE_HOURS,
+  CancelSchema,
+  changeCutoff,
+  type Cancellation,
+} from "../bookingRules";
 
 export type Bookings = {
   startAt: string;
@@ -42,6 +50,9 @@ export type Bookings = {
   date: string;
   /** False once it has started. The demo screens leave it out. */
   canReschedule?: boolean;
+  /** "tooLate" also stops rescheduling. Left out once it has started, and on the demo screens. */
+  canCancel?: "yes" | "tooLate";
+  cancellation?: Cancellation | null;
 };
 
 export type ProviderBookings = {
@@ -54,6 +65,7 @@ export type ProviderBookings = {
   serviceName: string | null;
   location: string;
   date: string;
+  cancellation: Cancellation | null;
 };
 
 export type AppointmentStatusTab =
@@ -130,6 +142,13 @@ function buildStatusCounts(
   return counts;
 }
 
+function toCancellation(
+  by: Cancellation["by"] | null,
+  reason: string | null
+): Cancellation | null {
+  return by && { by, reason };
+}
+
 export async function getBookedAppointments(
   userId: string,
   options: AppointmentListOptions = {}
@@ -173,6 +192,8 @@ export async function getBookedAppointments(
           businessName: ProviderTable.businessName,
           serviceCategory: ProviderTable.serviceCategory,
           serviceName: appoinmentsTable.serviceName,
+          cancelledBy: appoinmentsTable.cancelledBy,
+          cancelReason: appoinmentsTable.cancelReason,
           name: UserTable.name,
           location: ProviderTable.location,
           logoUrl: logoInfoTable.logoUrl,
@@ -199,8 +220,16 @@ export async function getBookedAppointments(
     ]);
 
     const now = new Date();
-    const appointments: Bookings[] = rows.map((appointment) => ({
+    const cutoff = changeCutoff();
+    const appointments: Bookings[] = rows.map(({ cancelledBy, cancelReason, ...appointment }) => ({
       ...appointment,
+      canCancel:
+        appointment.startAt <= now
+          ? undefined
+          : appointment.status === "Upcoming" && appointment.startAt <= cutoff
+            ? "tooLate"
+            : "yes",
+      cancellation: toCancellation(cancelledBy, cancelReason),
       canReschedule: appointment.startAt > now,
       startAt: formatTime(appointment.startAt),
       endAt: formatTime(appointment.endAt),
@@ -261,6 +290,8 @@ export async function getBookedAppointmentsForProvider(
           email: UserTable.email,
           status: appoinmentsTable.status,
           serviceName: appoinmentsTable.serviceName,
+          cancelledBy: appoinmentsTable.cancelledBy,
+          cancelReason: appoinmentsTable.cancelReason,
           location: ProviderTable.location,
         })
         .from(appoinmentsTable)
@@ -277,8 +308,9 @@ export async function getBookedAppointmentsForProvider(
       knownCounts ? null : countsQuery(),
     ]);
 
-    const appointments: ProviderBookings[] = rows.map((appointment) => ({
+    const appointments: ProviderBookings[] = rows.map(({ cancelledBy, cancelReason, ...appointment }) => ({
       ...appointment,
+      cancellation: toCancellation(cancelledBy, cancelReason),
       startAt: formatTime(appointment.startAt),
       endAt: formatTime(appointment.endAt),
       date: formatAppDate(appointment.startAt),
@@ -296,93 +328,177 @@ export async function getBookedAppointmentsForProvider(
   }
 }
 
-/**
- * Moves one of the signed in provider's own bookings to a new status.
- * The id alone is never enough: the booking must belong to them and be in an allowed status.
- */
-async function setOwnBookingStatus(
-  appointmentId: string,
-  to: "Cancelled" | "Upcoming",
-  from: ("Pending" | "Upcoming")[]
-) {
-  const user = await getCurrentUser();
-  if (!user || user.role !== "provider") throw new Error("Not allowed");
+/** What the emails about a booking need, for both sides. */
+async function getBookingForEmail(appointmentId: string) {
+  const customer = alias(UserTable, "customer");
+  const providerUser = alias(UserTable, "provider_user");
+  const [booking] = await db
+    .select({
+      startAt: appoinmentsTable.startAt,
+      endAt: appoinmentsTable.endAt,
+      serviceName: appoinmentsTable.serviceName,
+      customerName: customer.name,
+      customerEmail: customer.email,
+      providerName: providerUser.name,
+      providerEmail: providerUser.email,
+      businessName: ProviderTable.businessName,
+      serviceCategory: ProviderTable.serviceCategory,
+    })
+    .from(appoinmentsTable)
+    .innerJoin(customer, eq(appoinmentsTable.customerId, customer.id))
+    .innerJoin(ProviderTable, eq(appoinmentsTable.providerId, ProviderTable.userId))
+    .innerJoin(providerUser, eq(ProviderTable.userId, providerUser.id))
+    .where(eq(appoinmentsTable.id, appointmentId))
+    .limit(1);
+  if (!booking) return null;
 
-  const updated = await db
-    .update(appoinmentsTable)
-    .set({ status: to, updatedAt: new Date() })
-    .where(
-      and(
-        eq(appoinmentsTable.id, appointmentId),
-        eq(appoinmentsTable.providerId, user.id),
-        inArray(appoinmentsTable.status, from),
-        to === "Cancelled" ? gt(appoinmentsTable.endAt, new Date()) : undefined
-      )
-    )
-    .returning({ id: appoinmentsTable.id });
-
-  if (updated.length === 0) throw new Error("Booking not found");
-  revalidatePath("/myAppointments");
-  await emailCustomerAboutStatus(appointmentId, to);
-}
-
-/** Best effort: the status is already saved, so nothing here may fail the action. */
-async function emailCustomerAboutStatus(
-  appointmentId: string,
-  status: "Cancelled" | "Upcoming"
-) {
-  try {
-    const [booking] = await db
-      .select({
-        startAt: appoinmentsTable.startAt,
-        endAt: appoinmentsTable.endAt,
-        email: UserTable.email,
-        name: UserTable.name,
-        businessName: ProviderTable.businessName,
-        serviceCategory: ProviderTable.serviceCategory,
-        serviceName: appoinmentsTable.serviceName,
-      })
-      .from(appoinmentsTable)
-      .innerJoin(UserTable, eq(appoinmentsTable.customerId, UserTable.id))
-      .innerJoin(ProviderTable, eq(appoinmentsTable.providerId, ProviderTable.userId))
-      .where(eq(appoinmentsTable.id, appointmentId))
-      .limit(1);
-    if (!booking) return;
-
-    const details = {
-      name: booking.name,
+  return {
+    ...booking,
+    details: {
       startAt: booking.startAt.toISOString(),
       endAt: booking.endAt.toISOString(),
       businessName: booking.businessName,
       serviceCategory: booking.serviceCategory,
       ...(booking.serviceName ? { serviceName: booking.serviceName } : {}),
-    };
+    },
+  };
+}
 
-    if (status === "Upcoming") {
-      await sendConfirmedEmail(booking.email, details);
-    } else {
-      await sendCancelledEmail(booking.email, {
+/** Best effort: the booking is already cancelled, so nothing here may fail the action. */
+async function emailOtherSideAboutCancel(
+  appointmentId: string,
+  by: "customer" | "provider",
+  message: string | null
+) {
+  try {
+    const booking = await getBookingForEmail(appointmentId);
+    if (!booking) return;
+    const { details, customerName, businessName } = booking;
+
+    if (by === "customer") {
+      await sendCancelledEmail(booking.providerEmail, {
         ...details,
-        reason: `unfortunately ${booking.businessName} cancelled your appointment`,
+        name: booking.providerName,
+        customerName,
+        reason: `${customerName} cancelled their booking with you`,
+        message,
+      });
+    } else {
+      await sendCancelledEmail(booking.customerEmail, {
+        ...details,
+        name: customerName,
+        reason: `unfortunately ${businessName} cancelled your appointment`,
+        message,
       });
     }
+  } catch (err) {
+    console.error("Failed to email about a cancelled booking:", err);
+  }
+}
+
+/**
+ * Cancels one of the signed in user's own bookings, as its customer or its provider.
+ * The id alone is never enough: the booking must be theirs and still open to cancelling.
+ * Returns why it was refused, and throws only when saving failed.
+ */
+export async function cancelBooking(
+  appointmentId: string,
+  reason?: string
+): Promise<{ error?: string }> {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== "user" && user.role !== "provider")) {
+    return { error: "Sign in again to cancel this booking." };
+  }
+  const parsed = CancelSchema.safeParse({ appointmentId, reason });
+  if (!parsed.success) return { error: "Check the reason and try again." };
+
+  const by = user.role === "provider" ? "provider" : "customer";
+  const own = and(
+    eq(appoinmentsTable.id, parsed.data.appointmentId),
+    eq(by === "provider" ? appoinmentsTable.providerId : appoinmentsTable.customerId, user.id)
+  );
+  const cancellable =
+    by === "provider"
+      ? and(
+          inArray(appoinmentsTable.status, ["Pending", "Upcoming"]),
+          gt(appoinmentsTable.endAt, new Date())
+        )
+      : or(
+          and(eq(appoinmentsTable.status, "Pending"), gt(appoinmentsTable.startAt, new Date())),
+          and(eq(appoinmentsTable.status, "Upcoming"), gt(appoinmentsTable.startAt, changeCutoff()))
+        );
+
+  try {
+    const updated = await db
+      .update(appoinmentsTable)
+      .set({
+        status: "Cancelled",
+        cancelledBy: by,
+        cancelReason: parsed.data.reason,
+        updatedAt: new Date(),
+      })
+      .where(and(own, cancellable))
+      .returning({ id: appoinmentsTable.id });
+
+    if (updated.length === 0) {
+      const [booking] = await db
+        .select({ status: appoinmentsTable.status, startAt: appoinmentsTable.startAt })
+        .from(appoinmentsTable)
+        .where(own)
+        .limit(1);
+      const isLate =
+        by === "customer" && booking?.status === "Upcoming" && booking.startAt > new Date();
+      return {
+        error: isLate
+          ? `Confirmed bookings can be cancelled until ${CHANGE_NOTICE_HOURS} hours before they start.`
+          : "This booking can no longer be cancelled.",
+      };
+    }
+  } catch (err) {
+    console.error("Failed to cancel booking:", err);
+    throw new Error("Could not cancel booking");
+  }
+
+  revalidatePath("/myAppointments");
+  await emailOtherSideAboutCancel(parsed.data.appointmentId, by, parsed.data.reason);
+  return {};
+}
+
+/** Best effort: the status is already saved, so nothing here may fail the action. */
+async function emailCustomerAboutConfirm(appointmentId: string) {
+  try {
+    const booking = await getBookingForEmail(appointmentId);
+    if (!booking) return;
+    await sendConfirmedEmail(booking.customerEmail, {
+      ...booking.details,
+      name: booking.customerName,
+    });
   } catch (err) {
     console.error("Failed to email the customer about their booking:", err);
   }
 }
 
-export async function cancelBooking(appointmentId: string) {
-  try {
-    await setOwnBookingStatus(appointmentId, "Cancelled", ["Pending", "Upcoming"]);
-  } catch (err) {
-    console.error("Failed to cancel booking:", err);
-    throw new Error("Could not cancel booking");
-  }
-}
-
+/** Confirms one of the signed in provider's own pending bookings. */
 export async function confirmBooking(appointmentId: string) {
   try {
-    await setOwnBookingStatus(appointmentId, "Upcoming", ["Pending"]);
+    const user = await getCurrentUser();
+    if (!user || user.role !== "provider") throw new Error("Not allowed");
+
+    const updated = await db
+      .update(appoinmentsTable)
+      .set({ status: "Upcoming", updatedAt: new Date() })
+      .where(
+        and(
+          eq(appoinmentsTable.id, appointmentId),
+          eq(appoinmentsTable.providerId, user.id),
+          eq(appoinmentsTable.status, "Pending")
+        )
+      )
+      .returning({ id: appoinmentsTable.id });
+
+    if (updated.length === 0) throw new Error("Booking not found");
+    revalidatePath("/myAppointments");
+    await emailCustomerAboutConfirm(appointmentId);
   } catch (err) {
     console.error("Failed to confirm booking:", err);
     throw new Error("Could not confirm booking");

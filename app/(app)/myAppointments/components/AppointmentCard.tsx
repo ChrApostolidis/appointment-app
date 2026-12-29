@@ -18,7 +18,10 @@ import { getProviderById, singleProvider } from "@/app/(app)/book/actions/action
 import { useRouter } from "next/navigation";
 import ImageRender from "@/app/(app)/book/components/ImageRender";
 import type { MyRating } from "@/app/(app)/ratings/schema";
+import CancelControl from "./CancelControl";
+import CancellationDetails from "./CancellationDetails";
 import RatingControl from "./RatingControl";
+import TooLateToChange from "./TooLateToChange";
 
 type AppointmentCardProps = {
   bookings: Bookings;
@@ -114,8 +117,9 @@ export default function AppointmentCard({ bookings, rating }: AppointmentCardPro
     }
   };
 
-  const canReschedule =
-    (status === "Pending" || status === "Upcoming") && bookings.canReschedule !== false;
+  const isOpenBooking = status === "Pending" || status === "Upcoming";
+  const canReschedule = isOpenBooking && bookings.canReschedule !== false;
+  const summary = `${bookings.serviceName ?? "Basic Appointment"} on ${bookings.date} at ${bookings.startAt}`;
 
   const canRate = status === "Completed" && rating !== undefined;
 
@@ -131,16 +135,38 @@ export default function AppointmentCard({ bookings, rating }: AppointmentCardPro
           )
         }
         actions={
-          canReschedule ? (
-            <Button
-              variant="primary"
-              size="sm"
-              icon={CalendarClock}
-              onClick={handleRescheduleClick}
-              disabled={isOpening}
-            >
-              Reschedule
-            </Button>
+          canReschedule && bookings.canCancel === "tooLate" ? (
+            <TooLateToChange
+              providerId={bookings.providerId}
+              businessName={bookings.businessName}
+              summary={summary}
+            />
+          ) : canReschedule ? (
+            <>
+              {bookings.canCancel && (
+                <CancelControl
+                  appointmentId={bookings.appointmentId}
+                  summary={summary}
+                  otherName={bookings.businessName}
+                />
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                icon={CalendarClock}
+                onClick={handleRescheduleClick}
+                disabled={isOpening}
+              >
+                Reschedule
+              </Button>
+            </>
+          ) : status === "Cancelled" && bookings.cancellation ? (
+            <CancellationDetails
+              cancellation={bookings.cancellation}
+              viewer="customer"
+              otherName={bookings.businessName}
+              summary={summary}
+            />
           ) : (
             canRate && (
               <RatingControl

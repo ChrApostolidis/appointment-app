@@ -134,6 +134,8 @@ export const appoinmentsTable = pgTable("appointments", {
   serviceId: uuid("service_id").references(() => servicesTable.id),
   serviceName: varchar("service_name", { length: 100 }),
   servicePrice: integer("service_price"), // price when it was booked, in euros
+  cancelledBy: varchar("cancelled_by", { length: 20 }).$type<"customer" | "provider" | "system">(),
+  cancelReason: varchar("cancel_reason", { length: 200 }),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true })
     .notNull()

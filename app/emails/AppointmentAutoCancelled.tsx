@@ -7,19 +7,22 @@ type AppointmentAutoCancelledProps = AppointmentDetails & {
   reason?: string;
   /** Passed only when the email goes to the provider: adds a row and leaves out the booking sentence. */
   customerName?: string;
+  /** What the person who cancelled wrote, quoted under the details. */
+  message?: string | null;
 };
 
 export default function AppointmentAutoCancelled({
   name,
   reason = "unfortunately your appointment was automatically cancelled because the provider did not confirm it before the scheduled time",
   customerName,
+  message,
   ...details
 }: AppointmentAutoCancelledProps) {
   return (
     <AppointmentEmail
       {...details}
       customerName={customerName}
-      preview={`Your appointment with ${details.businessName} was cancelled`}
+      preview={`Your appointment with ${customerName ?? details.businessName} was cancelled`}
       heading="Appointment cancelled"
       intro={
         <>
@@ -28,10 +31,17 @@ export default function AppointmentAutoCancelled({
       }
       status={{ text: "Status: Cancelled", color: c.danger }}
       note={
-        !customerName && (
+        (message || !customerName) && (
           <>
-            You can book a new appointment with this provider or another
-            provider on the Book page.
+            {message && <>Reason given: &ldquo;{message}&rdquo;</>}
+            {message && !customerName && (
+              <>
+                <br />
+                <br />
+              </>
+            )}
+            {!customerName &&
+              "You can book a new appointment with this provider or another provider on the Book page."}
           </>
         )
       }

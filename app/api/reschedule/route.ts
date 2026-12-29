@@ -1,10 +1,11 @@
 import { ReschedulingSchema } from "@/app/(app)/book/[id]/schema";
 import { isFreeSlot } from "@/app/(app)/book/actions/actions";
 import { addMinutes } from "@/app/(app)/book/utils/helper";
+import { changeCutoff, CHANGE_NOTICE_HOURS } from "@/app/(app)/myAppointments/bookingRules";
 import { db } from "@/drizzle/db";
 import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { NextResponse } from "next/server";
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { and, eq, gt, or } from "drizzle-orm";
 import { getCurrentUser } from "@/auth/currentUser";
 import { sendRescheduledEmail } from "@/lib/mail";
 
@@ -59,6 +60,15 @@ export async function POST(req: Request) {
     );
   }
 
+  if (appointment.status === "Upcoming" && appointment.startAt <= changeCutoff()) {
+    return NextResponse.json(
+      {
+        error: `Confirmed bookings can be rescheduled until ${CHANGE_NOTICE_HOURS} hours before they start`,
+      },
+      { status: 409 }
+    );
+  }
+
   // The new time must be one of the provider's free slots, and the end is always one slot later.
   const newStart = new Date(parsed.data.startAt);
   const newEnd = addMinutes(newStart, SLOT_MINUTES);
@@ -77,8 +87,10 @@ export async function POST(req: Request) {
       .where(
         and(
           eq(appoinmentsTable.id, appointmentId),
-          inArray(appoinmentsTable.status, ["Pending", "Upcoming"]),
-          gt(appoinmentsTable.startAt, new Date())
+          or(
+            and(eq(appoinmentsTable.status, "Pending"), gt(appoinmentsTable.startAt, new Date())),
+            and(eq(appoinmentsTable.status, "Upcoming"), gt(appoinmentsTable.startAt, changeCutoff()))
+          )
         )
       )
       .returning({ id: appoinmentsTable.id });
