@@ -108,14 +108,14 @@ npm run email        # preview the email templates
 - **AI specialist finder:** Describe a problem in plain words ("my kitchen pipes are leaking") and Gemini suggests 1 to 3 kinds of professional, each with a one-line reason. The provider list is filtered to match. If the text is too vague, it asks a follow-up question instead of guessing.
 - **Find a provider:** Filter by profession and preferred date. Each card shows the provider's next free time.
 - **Book a time:** Pick a service (prices in euros), a date and a free one-hour slot. Only times inside the provider's working hours that nobody has booked are shown. Clicking the next free time on a provider page opens the booking window with it already filled in.
-- **My appointments:** Every booking in one list, with tabs for Pending, Upcoming, Completed and Cancelled. Upcoming and pending bookings can be rescheduled.
+- **My appointments:** Every booking in one list, with tabs for Pending, Upcoming, Completed and Cancelled. Upcoming and pending bookings can be rescheduled or cancelled, with an optional reason. Confirmed ones can be changed until 24 hours before they start. A cancelled time becomes free for others right away.
 - **Chat:** Message a provider from their page. An unread badge on the account button shows replies waiting.
 
 ### For providers
 
 - **Dashboard:** Total, upcoming and pending bookings, revenue from completed ones, and a status breakdown.
 - **Calendar:** Month, week and day views of every booking, coloured by status, with a guide to the colours underneath.
-- **Confirm bookings:** New and rescheduled bookings arrive as Pending until the provider confirms them. Pending bookings that are never confirmed are cancelled with an email once their time passes.
+- **Confirm bookings:** New and rescheduled bookings arrive as Pending until the provider confirms them. Pending bookings that are never confirmed are cancelled with an email once their time passes. Confirmed bookings can be cancelled too, and the customer sees the reason.
 - **Services and hours:** Add services with prices, set working hours per weekday, and close specific dates.
 - **Logo and cover:** Upload both straight to S3. The logo shows on the provider's cards, page and account button, and the optional cover sits at the top of their page.
 
