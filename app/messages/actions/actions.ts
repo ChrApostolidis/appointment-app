@@ -6,6 +6,7 @@ import {
   conversationsTable,
   logoInfoTable,
   messagesTable,
+  notificationsTable,
   ProviderTable,
   UserTable,
   type Conversation,
@@ -19,11 +20,13 @@ import {
   exists,
   gt,
   inArray,
+  isNull,
   ne,
   or,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import type { UnreadCounts } from "@/app/notifications/schema";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -457,23 +460,30 @@ export async function markConversationRead(
   }
 }
 
-export async function getUnreadCount(): Promise<number> {
+/** Both header badges in one request, because the header asks every 30 seconds. */
+export async function getUnreadCounts(): Promise<UnreadCounts> {
   try {
     const user = await getCurrentUser();
-    if (!user) return 0;
+    if (!user) return { messages: 0, notifications: 0 };
 
-    const [row] = await db
-      .select({ total: count() })
-      .from(messagesTable)
-      .innerJoin(
-        conversationsTable,
-        eq(messagesTable.conversationId, conversationsTable.id)
-      )
-      .where(unreadCondition(user.id));
+    const [[messages], [notifications]] = await Promise.all([
+      db
+        .select({ total: count() })
+        .from(messagesTable)
+        .innerJoin(
+          conversationsTable,
+          eq(messagesTable.conversationId, conversationsTable.id)
+        )
+        .where(unreadCondition(user.id)),
+      db
+        .select({ total: count() })
+        .from(notificationsTable)
+        .where(and(eq(notificationsTable.userId, user.id), isNull(notificationsTable.readAt))),
+    ]);
 
-    return row?.total ?? 0;
+    return { messages: messages?.total ?? 0, notifications: notifications?.total ?? 0 };
   } catch (err) {
-    console.error("Failed to fetch unread count:", err);
-    return 0;
+    console.error("Failed to fetch unread counts:", err);
+    return { messages: 0, notifications: 0 };
   }
 }

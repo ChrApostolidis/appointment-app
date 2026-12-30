@@ -85,6 +85,13 @@
       "when": 1798575651996,
       "tag": "0011_add_cancellation",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798664363847,
+      "tag": "0012_add_notifications",
+      "breakpoints": true
     }
   ]
 }

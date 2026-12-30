@@ -16,7 +16,7 @@ import { Logo } from "./ui/Logo";
 import { useIsClient } from "./ui/dialog";
 import { Button, ButtonLink, Kbd } from "./ui/ui";
 import { homePath } from "@/auth/homePath";
-import { getUnreadCount } from "@/app/messages/actions/actions";
+import { getUnreadCounts } from "@/app/messages/actions/actions";
 import MessagesPanel, {
   type MessagesPanelRequest,
 } from "@/app/messages/components/MessagesPanel";
@@ -68,8 +68,8 @@ export default function Header({ user }: { user: userType | null }) {
     let cancelled = false;
     const refresh = async () => {
       try {
-        const count = await getUnreadCount();
-        if (!cancelled) setUnreadCount(count);
+        const { messages } = await getUnreadCounts();
+        if (!cancelled) setUnreadCount(messages);
       } catch {
         // Ignore transient failures; the next poll will retry.
       }

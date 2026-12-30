@@ -231,6 +231,44 @@ export const ratingsTable = pgTable(
 
 export type Rating = typeof ratingsTable.$inferSelect;
 
+export const notificationTypes = [
+  "booking_new",
+  "booking_rescheduled",
+  "booking_confirmed",
+  "booking_cancelled",
+  "booking_expired",
+  "account_deleted",
+  "review_new",
+  "review_reply",
+] as const;
+export type NotificationType = (typeof notificationTypes)[number];
+
+// Names, service and time are copies, so later changes don't rewrite what happened.
+export const notificationsTable = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => UserTable.id, { onDelete: "cascade" }),
+    type: varchar("type", { length: 30 }).$type<NotificationType>().notNull(),
+    actorId: uuid("actor_id").references(() => UserTable.id, { onDelete: "set null" }),
+    actorName: varchar("actor_name", { length: 255 }),
+    appointmentId: uuid("appointment_id").references(() => appoinmentsTable.id, {
+      onDelete: "set null",
+    }),
+    serviceName: varchar("service_name", { length: 100 }),
+    startAt: timestamp({ withTimezone: true }),
+    stars: integer("stars"),
+    readAt: timestamp({ withTimezone: true }),
+    // Milliseconds, like a JS Date, so a value read from here compares equal in a query.
+    createdAt: timestamp({ withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (table) => [index("notifications_user_created_idx").on(table.userId, table.createdAt)]
+);
+
+export type NewNotification = typeof notificationsTable.$inferInsert;
+
 // Database mapping for drizzle generic
 export type Database = {
   UserTable: typeof UserTable;
@@ -241,4 +279,5 @@ export type Database = {
   conversationsTable: typeof conversationsTable;
   messagesTable: typeof messagesTable;
   ratingsTable: typeof ratingsTable;
+  notificationsTable: typeof notificationsTable;
 };

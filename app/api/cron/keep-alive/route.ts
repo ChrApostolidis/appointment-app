@@ -1,8 +1,10 @@
 import { Resend } from "resend";
+import { deleteOldNotifications } from "@/lib/notifications";
 import { redis } from "@/redis/redis";
 
 // Called by Vercel Cron (see vercel.json). Upstash archives free databases
 // after 30 days without traffic, so a write every ~15 days keeps it alive.
+// It also deletes old notifications.
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -11,6 +13,8 @@ export async function GET(request: Request) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return new Response("Unauthorized", { status: 401 });
   }
+
+  await deleteOldNotifications();
 
   try {
     await redis.set("keepalive", new Date().toISOString());
