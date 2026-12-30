@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -17,6 +17,7 @@ import { useIsClient } from "./ui/dialog";
 import { Button, ButtonLink, Kbd } from "./ui/ui";
 import { homePath } from "@/auth/homePath";
 import { getUnreadCounts } from "@/app/messages/actions/actions";
+import NotificationBell from "@/app/notifications/components/NotificationBell";
 import MessagesPanel, {
   type MessagesPanelRequest,
 } from "@/app/messages/components/MessagesPanel";
@@ -36,6 +37,8 @@ export default function Header({ user }: { user: userType | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const notificationsReadAt = useRef(0);
   const [messagesRequest, setMessagesRequest] =
     useState<MessagesPanelRequest | null>(null);
 
@@ -67,9 +70,13 @@ export default function Header({ user }: { user: userType | null }) {
 
     let cancelled = false;
     const refresh = async () => {
+      const startedAt = Date.now();
       try {
-        const { messages } = await getUnreadCounts();
-        if (!cancelled) setUnreadCount(messages);
+        const { messages, notifications } = await getUnreadCounts();
+        if (cancelled) return;
+        setUnreadCount(messages);
+        // An answer from before the list was read would bring the old count back.
+        if (startedAt >= notificationsReadAt.current) setNotificationCount(notifications);
       } catch {
         // Ignore transient failures; the next poll will retry.
       }
@@ -95,6 +102,11 @@ export default function Header({ user }: { user: userType | null }) {
       window.removeEventListener(UNREAD_MESSAGES_CHANGED_EVENT, refresh);
     };
   }, [canMessage]);
+
+  const onNotificationsRead = useCallback(() => {
+    notificationsReadAt.current = Date.now();
+    setNotificationCount(0);
+  }, []);
 
   const visibleUnreadCount = canMessage ? unreadCount : 0;
 
@@ -189,6 +201,8 @@ export default function Header({ user }: { user: userType | null }) {
                 </span>
               </>
             )}
+
+            {canMessage && <NotificationBell count={notificationCount} onRead={onNotificationsRead} />}
 
             {user ? (
               <div className="hidden lg:block">

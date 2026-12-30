@@ -12,8 +12,8 @@ export type NotificationItem = {
   actorName: string | null;
   /** Null once their account is deleted. */
   actorId: string | null;
-  /** Null once the booking is deleted. */
-  appointmentId: string | null;
+  /** The booking's status now. Null for reviews, or once the booking is deleted. */
+  bookingStatus: string | null;
   serviceName: string | null;
   startAt: Date | null;
   stars: number | null;

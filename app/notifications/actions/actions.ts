@@ -3,7 +3,7 @@
 import { and, desc, eq, isNull, lte } from "drizzle-orm";
 import { getCurrentUser } from "@/auth/currentUser";
 import { db } from "@/drizzle/db";
-import { notificationsTable } from "@/drizzle/schema";
+import { appoinmentsTable, notificationsTable } from "@/drizzle/schema";
 import { NOTIFICATIONS_LIMIT, type NotificationItem } from "../schema";
 
 /** The signed in user's latest notifications. Opening the list marks them, and any older ones, as read. */
@@ -18,7 +18,7 @@ export async function openNotifications(): Promise<NotificationItem[]> {
         type: notificationsTable.type,
         actorName: notificationsTable.actorName,
         actorId: notificationsTable.actorId,
-        appointmentId: notificationsTable.appointmentId,
+        bookingStatus: appoinmentsTable.status,
         serviceName: notificationsTable.serviceName,
         startAt: notificationsTable.startAt,
         stars: notificationsTable.stars,
@@ -26,6 +26,7 @@ export async function openNotifications(): Promise<NotificationItem[]> {
         readAt: notificationsTable.readAt,
       })
       .from(notificationsTable)
+      .leftJoin(appoinmentsTable, eq(notificationsTable.appointmentId, appoinmentsTable.id))
       .where(eq(notificationsTable.userId, user.id))
       .orderBy(desc(notificationsTable.createdAt), desc(notificationsTable.id))
       .limit(NOTIFICATIONS_LIMIT);
