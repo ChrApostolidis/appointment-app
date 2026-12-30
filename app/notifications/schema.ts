@@ -8,7 +8,7 @@ export const NOTIFICATIONS_KEEP_DAYS = 90;
 export type NotificationItem = {
   id: string;
   type: NotificationType;
-  /** Who did it. Null for a booking that nobody confirmed. */
+  /** Who did it, or the other side of a booking that wasn't confirmed in time. */
   actorName: string | null;
   /** Null once their account is deleted. */
   actorId: string | null;

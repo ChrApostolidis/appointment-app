@@ -1,4 +1,5 @@
 import { sendCancelledEmail } from "@/lib/mail";
+import { notify } from "@/lib/notifications";
 import { db } from "@/drizzle/db";
 import { appoinmentsTable, ProviderTable, UserTable } from "@/drizzle/schema";
 import { and, eq, inArray, lte } from "drizzle-orm";
@@ -21,7 +22,7 @@ export async function updateBookingsToCompleted() {
 }
 
 export async function updateExpiredPendingBookingsToCanceled() {
-  // Only the call that changes a row gets it back, so two page loads can't both email about it.
+  // Only the call that changes a row gets it back, so two page loads can't both tell people about it.
   const cancelled = await db
     .update(appoinmentsTable)
     .set({ status: "Cancelled", cancelledBy: "system", updatedAt: new Date() })
@@ -39,6 +40,9 @@ export async function updateExpiredPendingBookingsToCanceled() {
   try {
     const bookings = await db
       .select({
+        id: appoinmentsTable.id,
+        customerId: appoinmentsTable.customerId,
+        providerId: appoinmentsTable.providerId,
         startAt: appoinmentsTable.startAt,
         endAt: appoinmentsTable.endAt,
         email: UserTable.email,
@@ -52,8 +56,22 @@ export async function updateExpiredPendingBookingsToCanceled() {
       .innerJoin(ProviderTable, eq(appoinmentsTable.providerId, ProviderTable.userId))
       .where(inArray(appoinmentsTable.id, cancelled.map((row) => row.id)));
 
-    await Promise.all(
-      bookings.map((appt) =>
+    await Promise.all([
+      notify(
+        bookings.flatMap((appt) => {
+          const booking = {
+            type: "booking_expired" as const,
+            appointmentId: appt.id,
+            serviceName: appt.serviceName,
+            startAt: appt.startAt,
+          };
+          return [
+            { ...booking, userId: appt.customerId, actorId: appt.providerId, actorName: appt.businessName },
+            { ...booking, userId: appt.providerId, actorId: appt.customerId, actorName: appt.name },
+          ];
+        })
+      ),
+      ...bookings.map((appt) =>
         sendCancelledEmail(appt.email, {
           name: appt.name,
           startAt: appt.startAt.toISOString(),
@@ -62,9 +80,9 @@ export async function updateExpiredPendingBookingsToCanceled() {
           serviceCategory: appt.serviceCategory,
           ...(appt.serviceName ? { serviceName: appt.serviceName } : {}),
         })
-      )
-    );
+      ),
+    ]);
   } catch (err) {
-    console.error("Failed to email customers about expired bookings:", err);
+    console.error("Failed to tell people about expired bookings:", err);
   }
 }

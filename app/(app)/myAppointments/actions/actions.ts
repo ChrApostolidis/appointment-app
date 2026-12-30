@@ -7,6 +7,7 @@ import {
   updateExpiredPendingBookingsToCanceled,
 } from "@/lib/appointmentStatus";
 import { sendCancelledEmail, sendConfirmedEmail } from "@/lib/mail";
+import { notify } from "@/lib/notifications";
 import { getCurrentUser } from "@/auth/currentUser";
 import { db } from "@/drizzle/db";
 import {
@@ -328,8 +329,8 @@ export async function getBookedAppointmentsForProvider(
   }
 }
 
-/** What the emails about a booking need, for both sides. */
-async function getBookingForEmail(appointmentId: string) {
+/** What the emails and notifications about a booking need, for both sides. */
+async function getBookingDetails(appointmentId: string) {
   const customer = alias(UserTable, "customer");
   const providerUser = alias(UserTable, "provider_user");
   const [booking] = await db
@@ -337,6 +338,8 @@ async function getBookingForEmail(appointmentId: string) {
       startAt: appoinmentsTable.startAt,
       endAt: appoinmentsTable.endAt,
       serviceName: appoinmentsTable.serviceName,
+      customerId: appoinmentsTable.customerId,
+      providerId: appoinmentsTable.providerId,
       customerName: customer.name,
       customerEmail: customer.email,
       providerName: providerUser.name,
@@ -365,34 +368,43 @@ async function getBookingForEmail(appointmentId: string) {
 }
 
 /** Best effort: the booking is already cancelled, so nothing here may fail the action. */
-async function emailOtherSideAboutCancel(
+async function tellOtherSideAboutCancel(
   appointmentId: string,
   by: "customer" | "provider",
   message: string | null
 ) {
   try {
-    const booking = await getBookingForEmail(appointmentId);
+    const booking = await getBookingDetails(appointmentId);
     if (!booking) return;
-    const { details, customerName, businessName } = booking;
+    const { details, customerId, providerId, customerName, businessName } = booking;
+    const byCustomer = by === "customer";
+    const notification = notify({
+      userId: byCustomer ? providerId : customerId,
+      type: "booking_cancelled",
+      actorId: byCustomer ? customerId : providerId,
+      actorName: byCustomer ? customerName : businessName,
+      appointmentId,
+      serviceName: booking.serviceName,
+      startAt: booking.startAt,
+    });
 
-    if (by === "customer") {
-      await sendCancelledEmail(booking.providerEmail, {
-        ...details,
-        name: booking.providerName,
-        customerName,
-        reason: `${customerName} cancelled their booking with you`,
-        message,
-      });
-    } else {
-      await sendCancelledEmail(booking.customerEmail, {
-        ...details,
-        name: customerName,
-        reason: `unfortunately ${businessName} cancelled your appointment`,
-        message,
-      });
-    }
+    const email = byCustomer
+      ? sendCancelledEmail(booking.providerEmail, {
+          ...details,
+          name: booking.providerName,
+          customerName,
+          reason: `${customerName} cancelled their booking with you`,
+          message,
+        })
+      : sendCancelledEmail(booking.customerEmail, {
+          ...details,
+          name: customerName,
+          reason: `unfortunately ${businessName} cancelled your appointment`,
+          message,
+        });
+    await Promise.all([notification, email]);
   } catch (err) {
-    console.error("Failed to email about a cancelled booking:", err);
+    console.error("Failed to tell the other side about a cancelled booking:", err);
   }
 }
 
@@ -460,21 +472,32 @@ export async function cancelBooking(
   }
 
   revalidatePath("/myAppointments");
-  await emailOtherSideAboutCancel(parsed.data.appointmentId, by, parsed.data.reason);
+  await tellOtherSideAboutCancel(parsed.data.appointmentId, by, parsed.data.reason);
   return {};
 }
 
 /** Best effort: the status is already saved, so nothing here may fail the action. */
-async function emailCustomerAboutConfirm(appointmentId: string) {
+async function tellCustomerAboutConfirm(appointmentId: string) {
   try {
-    const booking = await getBookingForEmail(appointmentId);
+    const booking = await getBookingDetails(appointmentId);
     if (!booking) return;
-    await sendConfirmedEmail(booking.customerEmail, {
-      ...booking.details,
-      name: booking.customerName,
-    });
+    await Promise.all([
+      notify({
+        userId: booking.customerId,
+        type: "booking_confirmed",
+        actorId: booking.providerId,
+        actorName: booking.businessName,
+        appointmentId,
+        serviceName: booking.serviceName,
+        startAt: booking.startAt,
+      }),
+      sendConfirmedEmail(booking.customerEmail, {
+        ...booking.details,
+        name: booking.customerName,
+      }),
+    ]);
   } catch (err) {
-    console.error("Failed to email the customer about their booking:", err);
+    console.error("Failed to tell the customer about their confirmed booking:", err);
   }
 }
 
@@ -498,7 +521,7 @@ export async function confirmBooking(appointmentId: string) {
 
     if (updated.length === 0) throw new Error("Booking not found");
     revalidatePath("/myAppointments");
-    await emailCustomerAboutConfirm(appointmentId);
+    await tellCustomerAboutConfirm(appointmentId);
   } catch (err) {
     console.error("Failed to confirm booking:", err);
     throw new Error("Could not confirm booking");

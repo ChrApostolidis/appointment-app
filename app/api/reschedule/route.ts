@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { and, eq, gt, or } from "drizzle-orm";
 import { getCurrentUser } from "@/auth/currentUser";
 import { sendRescheduledEmail } from "@/lib/mail";
+import { notify } from "@/lib/notifications";
 
 const SLOT_MINUTES = 60;
 
@@ -106,14 +107,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Error rescheduling appointment" }, { status: 500 });
   }
 
-  await sendRescheduledEmail(appointment.customerEmail, {
-    name: appointment.customerName,
-    startAt: newStart.toISOString(),
-    endAt: newEnd.toISOString(),
-    businessName: appointment.businessName,
-    serviceCategory: appointment.serviceCategory,
-    ...(appointment.serviceName ? { serviceName: appointment.serviceName } : {}),
-  });
+  await Promise.all([
+    notify({
+      userId: appointment.providerId,
+      type: "booking_rescheduled",
+      actorId: appointment.customerId,
+      actorName: appointment.customerName,
+      appointmentId,
+      serviceName: appointment.serviceName,
+      startAt: newStart,
+    }),
+    sendRescheduledEmail(appointment.customerEmail, {
+      name: appointment.customerName,
+      startAt: newStart.toISOString(),
+      endAt: newEnd.toISOString(),
+      businessName: appointment.businessName,
+      serviceCategory: appointment.serviceCategory,
+      ...(appointment.serviceName ? { serviceName: appointment.serviceName } : {}),
+    }),
+  ]);
 
   return NextResponse.json({ message: "Appointment rescheduled successfully" }, { status: 200 });
 }

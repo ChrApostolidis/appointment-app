@@ -13,6 +13,7 @@ import { comparePasswords } from "../core/passwordHasher";
 import { removeUserFromSession } from "../core/session";
 import { deleteUploadedLogo } from "@/lib/logoStorage";
 import { formatAppDayTime } from "@/lib/appTime";
+import { notify } from "@/lib/notifications";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -97,6 +98,7 @@ export async function deleteAccount(password: string): Promise<string | undefine
       endAt: appoinmentsTable.endAt,
       serviceName: appoinmentsTable.serviceName,
       customerId: appoinmentsTable.customerId,
+      providerId: appoinmentsTable.providerId,
       customerName: customer.name,
       customerEmail: customer.email,
       providerName: providerUser.name,
@@ -148,9 +150,23 @@ export async function deleteAccount(password: string): Promise<string | undefine
       });
   });
 
+  // The account and its bookings no longer exist, so only their names are kept.
+  const notifications = notify(
+    upcoming.map((b) => {
+      const deletedByCustomer = b.customerId === user.id;
+      return {
+        userId: deletedByCustomer ? b.providerId : b.customerId,
+        type: "account_deleted" as const,
+        actorName: deletedByCustomer ? b.customerName : b.businessName,
+        serviceName: b.serviceName,
+        startAt: b.startAt,
+      };
+    })
+  );
+
   const files = logos.map((l) => deleteUploadedLogo(l.logoUrl));
 
-  const results = await Promise.allSettled([...emails, ...files]);
+  const results = await Promise.allSettled([notifications, ...emails, ...files]);
   for (const r of results) {
     if (r.status === "rejected") console.error("Cleanup after account deletion failed", r.reason);
   }

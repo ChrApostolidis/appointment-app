@@ -11,6 +11,7 @@ import { and, eq, gte, lt, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { addMinutes, overlaps } from "../utils/helper";
 import { sendBookingReceivedEmail } from "@/lib/mail";
+import { notify } from "@/lib/notifications";
 import {
   addDaysToKey,
   dateKeyOf,
@@ -423,14 +424,25 @@ export async function bookAppointment(request: BookingRequest): Promise<BookingR
     return { ok: false, status: 500, error: "Could not book this time." };
   }
 
-  await sendBookingReceivedEmail(user.email, {
-    name: user.name,
-    startAt: startAt.toISOString(),
-    endAt: endAt.toISOString(),
-    businessName: provider.businessName,
-    serviceCategory: provider.serviceCategory,
-    ...(service ? { serviceName: service.name } : {}),
-  });
+  await Promise.all([
+    notify({
+      userId: request.providerId,
+      type: "booking_new",
+      actorId: user.id,
+      actorName: user.name,
+      appointmentId: booking.id,
+      serviceName: service?.name,
+      startAt,
+    }),
+    sendBookingReceivedEmail(user.email, {
+      name: user.name,
+      startAt: startAt.toISOString(),
+      endAt: endAt.toISOString(),
+      businessName: provider.businessName,
+      serviceCategory: provider.serviceCategory,
+      ...(service ? { serviceName: service.name } : {}),
+    }),
+  ]);
 
   return { ok: true, booking };
 }
