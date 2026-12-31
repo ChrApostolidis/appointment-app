@@ -121,6 +121,7 @@ npm run email        # preview the email templates
 
 ### For everyone
 
+- **Notifications:** A bell in the header shows new, rescheduled, confirmed and cancelled bookings, new reviews and replies. The unread count updates every 30 seconds, and each notification opens the right page.
 - **Emails:** Welcome, booking, reschedule and cancellation emails built with React Email and sent through Resend.
 - **Settings:** Light and dark theme, and account deletion. Before deleting, the dialog lists the upcoming bookings that will be cancelled, with a button to message each person. Everyone affected gets a cancellation email, and an uploaded logo is removed from S3.
 - **Accounts:** Sign up as a customer or a provider and finish a short profile form. Passwords are hashed with scrypt and a salt per user.
@@ -174,6 +175,12 @@ Every booking with its status.
 
 <p align="center"><img src="docs/media/my-appointments.png" alt="My appointments with completed, cancelled, upcoming and pending bookings" width="100%"></p>
 
+### Notifications
+
+The bell tells providers and customers what changed.
+
+<p align="center"><img src="docs/media/notifications.png" alt="The notifications list with the logo of each provider, open over the book page" width="100%"></p>
+
 ### Provider dashboard
 
 Bookings, revenue and a status breakdown at a glance.
@@ -199,7 +206,7 @@ Every screen also has a light theme, picked in Settings.
 - **Forms and validation:** [React Hook Form](https://react-hook-form.com), [Zod](https://zod.dev)
 - **Data:** [Drizzle ORM](https://orm.drizzle.team), [Neon](https://neon.tech) Postgres, [Upstash Redis](https://upstash.com)
 - **Services:** [Resend](https://resend.com) with [React Email](https://react.email), [AWS S3](https://aws.amazon.com/s3/), [Google Gemini](https://ai.google.dev)
-- **Hosting:** [Vercel](https://vercel.com), with a cron on the 1st and 16th of each month that keeps the free Redis database from being archived
+- **Hosting:** [Vercel](https://vercel.com), with a cron on the 1st and 16th of each month that keeps the free Redis database from being archived and deletes old notifications
 
 ## Project Structure
 
@@ -211,6 +218,7 @@ app/
   authPage/         sign in and sign up
   registerForms/    the profile forms customers and providers finish after sign up
   messages/         the chat panel and its server actions
+  notifications/    the bell, its list and its server actions
   emails/           React Email templates
   components/       the shared UI kit and the app shell
   admin/            the admin area
