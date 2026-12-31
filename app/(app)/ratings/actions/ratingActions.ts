@@ -4,18 +4,24 @@ import { getCurrentUser } from "@/auth/currentUser";
 import { db } from "@/drizzle/db";
 import {
   appoinmentsTable,
+  ProviderTable,
   ratingsTable,
   type UserRole,
 } from "@/drizzle/schema";
 import { and, eq, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { notifyOnce } from "@/lib/notifications";
 import { getReviewsPage } from "../queries";
 import { IdSchema, RatingSchema, ReplySchema, type ReviewsPage } from "../schema";
 
-/** The signed in user's id, if the database says they have this role. */
-async function currentIdWithRole(role: UserRole): Promise<string | null> {
+/** The signed in user, if the database says they have this role. */
+async function currentUserWithRole(role: UserRole) {
   const user = await getCurrentUser({ withFullUser: true });
-  return user?.role === role ? user.id : null;
+  return user?.role === role ? user : null;
+}
+
+async function currentIdWithRole(role: UserRole): Promise<string | null> {
+  return (await currentUserWithRole(role))?.id ?? null;
 }
 
 function revalidateRatingPages() {
@@ -54,8 +60,9 @@ export async function rateProvider(
   review?: string | null
 ): Promise<{ error?: string }> {
   try {
-    const customerId = await currentIdWithRole("user");
-    if (!customerId) return { error: "Only customers can rate providers" };
+    const customer = await currentUserWithRole("user");
+    if (!customer) return { error: "Only customers can rate providers" };
+    const customerId = customer.id;
 
     const parsed = RatingSchema.safeParse({ providerId, stars, review });
     if (!parsed.success) return { error: "Check your rating and review" };
@@ -64,6 +71,17 @@ export async function rateProvider(
     if (!(await hasFinishedAppointment(customerId, rating.providerId))) {
       return { error: "You can rate a provider after you finish an appointment with them" };
     }
+
+    const [before] = await db
+      .select({ review: ratingsTable.review })
+      .from(ratingsTable)
+      .where(
+        and(
+          eq(ratingsTable.providerId, rating.providerId),
+          eq(ratingsTable.customerId, customerId)
+        )
+      )
+      .limit(1);
 
     const saved = await db
       .insert(ratingsTable)
@@ -79,6 +97,16 @@ export async function rateProvider(
       return { error: "The provider has replied, so this review can't be edited" };
     }
     revalidateRatingPages();
+    // Only a new written review: stars alone and edits stay quiet.
+    if (rating.review && !before?.review) {
+      await notifyOnce({
+        userId: rating.providerId,
+        type: "review_new",
+        actorId: customerId,
+        actorName: customer.name,
+        stars: rating.stars,
+      });
+    }
     return {};
   } catch (error) {
     console.error("Error saving rating:", error);
@@ -132,6 +160,17 @@ export async function replyToRating(
     const parsed = ReplySchema.safeParse({ ratingId, reply });
     if (!parsed.success) return { error: "Check your reply" };
 
+    const [before] = await db
+      .select({
+        reply: ratingsTable.reply,
+        customerId: ratingsTable.customerId,
+        businessName: ProviderTable.businessName,
+      })
+      .from(ratingsTable)
+      .innerJoin(ProviderTable, eq(ratingsTable.providerId, ProviderTable.userId))
+      .where(ownWrittenReview(parsed.data.ratingId, providerId))
+      .limit(1);
+
     const updated = await db
       .update(ratingsTable)
       .set({ reply: parsed.data.reply, repliedAt: new Date() })
@@ -139,6 +178,15 @@ export async function replyToRating(
       .returning({ id: ratingsTable.id });
     if (updated.length === 0) return { error: "Review not found" };
     revalidateRatingPages();
+    // Only a new reply: edits stay quiet.
+    if (before && !before.reply) {
+      await notifyOnce({
+        userId: before.customerId,
+        type: "review_reply",
+        actorId: providerId,
+        actorName: before.businessName,
+      });
+    }
     return {};
   } catch (error) {
     console.error("Error saving reply:", error);
