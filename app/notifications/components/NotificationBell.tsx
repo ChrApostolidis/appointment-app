@@ -1,49 +1,30 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Bell,
-  CalendarCheck,
-  CalendarClock,
-  CalendarPlus,
-  CalendarX,
-  type LucideIcon,
-  MessageSquareReply,
-  Star,
-} from "lucide-react";
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Alert, CountBadge, Skeleton } from "@/app/components/ui/extra";
 import { useDismiss } from "@/app/components/ui/Menu";
-import { Button, cx } from "@/app/components/ui/ui";
-import type { NotificationType } from "@/drizzle/schema";
+import { Avatar, Button, cx } from "@/app/components/ui/ui";
 import { openNotifications } from "../actions/actions";
 import { describeNotification, timeAgo } from "../describe";
 import type { NotificationItem } from "../schema";
 
-const icons: Record<NotificationType, { icon: LucideIcon; tone: string }> = {
-  booking_new: { icon: CalendarPlus, tone: "text-warning" },
-  booking_rescheduled: { icon: CalendarClock, tone: "text-warning" },
-  booking_confirmed: { icon: CalendarCheck, tone: "text-success" },
-  booking_cancelled: { icon: CalendarX, tone: "text-danger" },
-  booking_expired: { icon: CalendarX, tone: "text-danger" },
-  account_deleted: { icon: CalendarX, tone: "text-danger" },
-  review_new: { icon: Star, tone: "text-primary" },
-  review_reply: { icon: MessageSquareReply, tone: "text-primary" },
-};
-
 function Row({ item, onOpen }: { item: NotificationItem; onOpen: () => void }) {
-  const { icon: Icon, tone } = icons[item.type];
+  const actorName = item.actorName ?? "Someone";
   const { before, after, href } = describeNotification(item);
   const row = "flex items-start gap-3 rounded-[5px] px-2 py-2.5 text-left";
 
   const content = (
     <>
-      <Icon className={cx("mt-0.5 h-4 w-4 shrink-0", tone)} aria-hidden="true" />
+      <span aria-hidden="true" className="shrink-0">
+        <Avatar name={actorName} src={item.actorLogoUrl} />
+      </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm break-words text-foreground">
           {before}
-          <span className="font-semibold">{item.actorName ?? "Someone"}</span>
+          <span className="font-semibold">{actorName}</span>
           {after}
         </span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{timeAgo(item.createdAt)}</span>
@@ -162,7 +143,7 @@ export default function NotificationBell({
                   <span className="sr-only">Loading notifications...</span>
                   {[0, 1, 2].map((i) => (
                     <div key={i} className="flex items-start gap-3 px-2 py-2.5">
-                      <Skeleton className="mt-0.5 h-4 w-4 shrink-0" />
+                      <Skeleton className="h-10 w-10 shrink-0" />
                       <div className="flex-1">
                         <Skeleton className="my-1 h-3 w-full" />
                         <Skeleton className="mt-2 h-2.5 w-20" />
